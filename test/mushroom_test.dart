@@ -563,6 +563,10 @@ void main() {
       final two = tester.getRect(cardOf('two'));
       expect(two.bottom, moreOrLessEquals(468));
       expect(two.left, 12);
+      Color track(String name) =>
+          tester.widget<MushroomSlider>(inCard(name, find.byType(MushroomSlider))).color;
+      expect(track('two'), Mush.disabled);
+      expect(track('one'), const Color(0xFF61564F));
       expect(tester.getSize(inCard('two', find.byType(MushroomSlider))).height, greaterThanOrEqualTo(40));
     });
 

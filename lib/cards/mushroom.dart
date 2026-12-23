@@ -134,7 +134,8 @@ class _MushroomLightState extends State<MushroomLight>
               ? null
               : MushroomSlider(
                   value: level,
-                  color: color,
+                  // off is grey, not a faint version of on
+                  color: on ? color : Mush.disabled,
                   // the slider dims, a tap switches off
                   min: .01,
                   onInput: (v) {

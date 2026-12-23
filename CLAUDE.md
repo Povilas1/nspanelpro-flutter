@@ -1,5 +1,11 @@
 # CLAUDE.md
 
+> **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
+> (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
+> Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
+> control, start on boot. Added: the Mushroom light, climate and cover cards, and the layout-card grid.
+> The text below is the original's and still describes the parts that were taken out.
+
 Guidance for working in this repo. The README is the user-facing account; this is the
 working one.
 

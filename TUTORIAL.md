@@ -1,5 +1,11 @@
 # NSPanel Pro + Home Assistant, from nothing to a working panel
 
+> **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
+> (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
+> Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
+> control, start on boot. Added: the Mushroom light, climate and cover cards, and the layout-card grid.
+> The text below is the original's and still describes the parts that were taken out.
+
 Two parts. **Part 1** is the one-time setup: the cards in Home Assistant, a dashboard, the app
 on your first panel. **Part 2** is the recipe for every panel after that — most people have
 several, and once Part 1 is done each new one is ten minutes.

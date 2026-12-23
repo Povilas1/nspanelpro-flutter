@@ -129,6 +129,7 @@ class _MushroomLightState extends State<MushroomLight>
               ? '${(level * 100).round()}%'
               : tr.on,
           broken: broken,
+          vertical: c.str('layout') == 'vertical',
           controls: !slider
               ? null
               : MushroomSlider(
@@ -395,6 +396,7 @@ class _MushroomClimateState extends State<MushroomClimate> {
           name: c.titleOr(friendlyName(s, climate.entity)),
           state: broken ? tr.unavailable : climate.stateText(s, tr),
           broken: broken,
+          vertical: c.str('layout') == 'vertical',
           controls: broken || collapsed
               ? null
               : Row(
@@ -607,6 +609,7 @@ class _MushroomCoverState extends State<MushroomCover> with EchoMixin {
               ? '${tr.coverTilt} - ${(v * 100).round()}%'
               : cover.stateText(s!, position, tr),
           broken: broken,
+          vertical: c.str('layout') == 'vertical',
           controls: row == null
               ? null
               : Row(

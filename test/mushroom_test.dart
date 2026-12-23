@@ -528,6 +528,86 @@ void main() {
     expect(tester.getSize(cardOf('one')).height, greaterThan(tester.getSize(cardOf('two')).height));
   });
 
+  group('a square grid', () {
+    Map<String, dynamic> bath(int n) => {
+      'type': 'grid',
+      'columns': 2,
+      'cards': [
+        for (final e in ['one', 'three', 'two', 'four', 'one', 'two', 'one', 'two'].take(n))
+          {...light(e, '', collapse: false), 'layout': 'vertical'},
+      ],
+    };
+
+    testWidgets('one row: squares, the icon above the name', (tester) async {
+      await mount(tester, card: bath(2));
+      final one = tester.getRect(cardOf('one'));
+      expect(one.topLeft, const Offset(12, 12));
+      expect(one.size, const Size(223, 223));
+      final icon = tester.getRect(inCard('one', find.byType(Icon)));
+      final name = tester.getRect(find.text('one'));
+      expect(icon.bottom, lessThan(name.top));
+      expect(icon.center.dx, moreOrLessEquals(one.center.dx, epsilon: 1));
+      expect(name.center.dx, moreOrLessEquals(one.center.dx, epsilon: 1));
+      final slider = tester.getRect(inCard('one', find.byType(MushroomSlider)));
+      expect(slider.top, greaterThan(tester.getRect(find.text('50%')).bottom));
+      expect(slider.height, 52);
+    });
+
+    testWidgets('two rows share the screen, under badges too', (tester) async {
+      await mount(
+        tester,
+        card: bath(3),
+        badges: [{'type': 'entity', 'entity': 'light.one'}],
+      );
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      final two = tester.getRect(cardOf('two'));
+      expect(two.bottom, moreOrLessEquals(468));
+      expect(two.left, 12);
+      expect(tester.getSize(inCard('two', find.byType(MushroomSlider))).height, greaterThanOrEqualTo(40));
+    });
+
+    testWidgets('the largest text, and the thermostat', (tester) async {
+      for (final text in [1.0, 1.4]) {
+        final grid = bath(3);
+        (grid['cards'] as List)[1] = {
+          'type': 'custom:mushroom-climate-card',
+          'entity': 'climate.ac',
+          'name': 'AC',
+          'layout': 'vertical',
+          'hvac_modes': ['heat'],
+          'show_temperature_control': true,
+        };
+        await mount(tester, card: grid, text: text, change: {
+          'climate.ac': st('climate.ac', 'heat', {
+            ...house()['climate.ac']!['attributes'] as Map<String, dynamic>,
+          }),
+        });
+        expect(tester.takeException(), isNull);
+        expect(button('AC', 'increase'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('too low for the icon above: beside the name; too much: it scrolls', (tester) async {
+      await mount(tester, card: bath(8));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+    });
+
+    test('only for Mushroom cards, and not when it says so', () {
+      expect(isSquareGrid(bath(2)), isTrue);
+      expect(fillsPage(bath(2)), isTrue);
+      expect(isSquareGrid({...bath(2), 'square': false}), isFalse);
+      expect(
+        isSquareGrid({
+          'type': 'grid',
+          'cards': [{'type': 'custom:nspanel-light-card', 'entity': 'light.one'}],
+        }),
+        isFalse,
+      );
+    });
+  });
+
   group('grid', () {
     CardGrid grid(String cols, String rows, String areas, List<String?> cards) =>
         CardGrid.parse({

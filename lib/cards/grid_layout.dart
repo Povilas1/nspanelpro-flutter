@@ -62,6 +62,52 @@ class GridLayoutCard extends StatelessWidget {
   }
 }
 
+/// Equal cells, as high as they are wide, or lower when that is what it takes
+/// to have every row on the screen.
+class SquareGrid extends StatelessWidget {
+  const SquareGrid({super.key, required this.columns, required this.children});
+  final int columns;
+  final List<Widget> children;
+
+  static const gap = GridLayoutCard.gap;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) {
+      if (children.isEmpty) return const SizedBox.shrink();
+      final rows = (children.length / columns).ceil(), gaps = gap * (rows - 1);
+      final width = (box.maxWidth - gap * (columns - 1)) / columns;
+      final share = math.max(CardGrid.narrowMin, (box.maxHeight - gaps) / rows);
+      final height = math.min(width, share);
+      final total = height * rows + gaps;
+      final all = SizedBox(
+        height: total,
+        child: Stack(
+          children: [
+            for (final (i, child) in children.indexed)
+              Positioned(
+                key: child.key,
+                left: (width + gap) * (i % columns),
+                top: (height + gap) * (i ~/ columns),
+                width: width,
+                height: height,
+                child: RepaintBoundary(child: child),
+              ),
+          ],
+        ),
+      );
+      if (!box.maxHeight.isFinite) return all;
+      return total > box.maxHeight
+          ? SingleChildScrollView(child: all)
+          // as in [GridLayoutCard]: a slider is not for a finger going up
+          : GestureDetector(
+              onVerticalDragStart: (_) {},
+              child: Align(alignment: Alignment.topCenter, child: all),
+            );
+    },
+  );
+}
+
 /// Where each card of a grid goes. Cells are whole columns and rows.
 class CardGrid {
   CardGrid._(this.columns, this.rows, this.cells);

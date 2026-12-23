@@ -24,7 +24,16 @@ import 'weather_pro_card.dart';
 import '../util/weather.dart';
 
 /// A card that lays itself out over the whole page when it is alone on it.
-bool fillsPage(CardConfig c) => cardType(c) == 'layout-card' && c['visibility'] == null;
+bool fillsPage(CardConfig c) =>
+    (cardType(c) == 'layout-card' || isSquareGrid(c)) && c['visibility'] == null;
+
+/// A `grid` of Mushroom cards is drawn in squares, as Home Assistant does
+/// unless told `square: false`. The panel's own cards bring their heights.
+bool isSquareGrid(CardConfig c) {
+  if (cardType(c) != 'grid' || !c.boolOr('square', true)) return false;
+  final cards = c.maps('cards');
+  return cards.isNotEmpty && cards.every((x) => cardType(x).startsWith('mushroom-'));
+}
 
 /// `custom:nspanel-*` -> a widget. Anything else says so rather than
 /// vanishing, so a dashboard that mixes in an unsupported card still shows
@@ -112,10 +121,13 @@ Widget buildCard(CardConfig c, PanelEnv env) {
       return VisibleCards(
         cards: cards,
         env: env,
-        builder: (_, shown) => GridStack(
-          columns: c.intOr('columns', 3).clamp(1, 4),
-          children: [for (final i in shown) keyed(i, buildCard(cards[i], env))],
-        ),
+        builder: (_, shown) {
+          final columns = c.intOr('columns', 3).clamp(1, 4);
+          final children = [for (final i in shown) keyed(i, buildCard(cards[i], env))];
+          return isSquareGrid(c)
+              ? SquareGrid(columns: columns, children: children)
+              : GridStack(columns: columns, children: children);
+        },
       );
     default:
       return UnsupportedCard(type: c['type']?.toString() ?? '(no type)');
@@ -176,8 +188,8 @@ class HStack extends StatelessWidget {
       );
 }
 
-/// Lovelace's grid card: `columns` across, wrapping. `square` is ignored;
-/// the cards have heights of their own.
+/// Lovelace's grid card: `columns` across, wrapping. The cards have heights
+/// of their own; for the others there is [SquareGrid].
 class GridStack extends StatelessWidget {
   const GridStack({super.key, required this.children, required this.columns});
   final List<Widget> children;

@@ -18,7 +18,8 @@ abstract final class Mush {
   static const teal = Color(0xFF009688);
 
   static const radius = 12.0;
-  static const _pad = 12.0, _icon = 44.0, _gap = 10.0, _controlMax = 52.0;
+  static const _pad = 12.0, _icon = 44.0, _gap = 10.0;
+  static const _controlMin = 40.0, _controlMax = 52.0;
 
   /// From this width on, in a row too low for two lines, the controls go
   /// beside the name.
@@ -34,6 +35,7 @@ class MushroomCard extends StatelessWidget {
     required this.name,
     required this.state,
     this.broken = false,
+    this.vertical = false,
     this.controls,
     this.onTap,
     this.onHold,
@@ -45,6 +47,9 @@ class MushroomCard extends StatelessWidget {
   final Color? color;
   final String name, state;
   final bool broken;
+
+  /// The icon above the name, both in the middle, when there is the height.
+  final bool vertical;
 
   /// The row of controls; null while there is nothing to set, and the name
   /// then sits in the middle.
@@ -102,6 +107,11 @@ class MushroomCard extends StatelessWidget {
     final headerHeight = lines.ceilToDouble().clamp(Mush._icon, 64.0);
     final row = broken ? null : controls;
     final header = IgnorePointer(child: SizedBox(height: headerHeight, child: _header()));
+    if (vertical) {
+      final upright = Mush._icon + Mush._gap + lines.ceilToDouble();
+      final needed = upright + (row == null ? 0 : Mush._gap + Mush._controlMin);
+      if (box.maxHeight >= needed) return _upright(box, upright, row);
+    }
     if (row == null) {
       return box.maxHeight.isFinite
           ? Align(alignment: Alignment.centerLeft, child: header)
@@ -133,47 +143,83 @@ class MushroomCard extends StatelessWidget {
     );
   }
 
+  /// The controls at the bottom, the rest in the middle of what is left.
+  Widget _upright(BoxConstraints box, double height, Widget? row) {
+    final head = IgnorePointer(
+      child: SizedBox(
+        height: height,
+        child: Column(
+          children: [
+            _circle(),
+            const SizedBox(height: Mush._gap),
+            Flexible(child: _nameText(Alignment.center)),
+            _stateText(),
+          ],
+        ),
+      ),
+    );
+    final finite = box.maxHeight.isFinite;
+    return Column(
+      mainAxisSize: finite ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (finite) Expanded(child: Center(child: head)) else head,
+        if (row != null) ...[
+          const SizedBox(height: Mush._gap),
+          SizedBox(
+            height: (box.maxHeight - height - Mush._gap).clamp(0.0, Mush._controlMax),
+            child: Listener(behavior: HitTestBehavior.opaque, child: row),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _circle() => Container(
+    width: Mush._icon,
+    height: Mush._icon,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: (color ?? Mush.disabled).withValues(alpha: .2),
+    ),
+    child: Icon(icon, size: 24, color: color ?? Mush.disabled),
+  );
+
+  /// A long name gets a little smaller before it is cut.
+  Widget _nameText(Alignment at) => LayoutBuilder(
+    builder: (_, box) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: at,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: box.maxWidth / .8),
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _nameStyle,
+        ),
+      ),
+    ),
+  );
+
+  Widget _stateText() => Text(
+    state,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: _stateStyle,
+  );
+
   Widget _header() => Row(
       children: [
-        Container(
-          width: Mush._icon,
-          height: Mush._icon,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: (color ?? Mush.disabled).withValues(alpha: .2),
-          ),
-          child: Icon(icon, size: 24, color: color ?? Mush.disabled),
-        ),
+        _circle(),
         const SizedBox(width: Mush._pad),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // a long name gets a little smaller before it is cut
-              Flexible(
-                child: LayoutBuilder(
-                  builder: (_, box) => FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth / .8),
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _nameStyle,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                state,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _stateStyle,
-              ),
+              Flexible(child: _nameText(Alignment.centerLeft)),
+              _stateText(),
             ],
           ),
         ),

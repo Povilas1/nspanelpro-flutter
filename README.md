@@ -3,7 +3,7 @@
 > **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
 > (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
 > Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
-> control, start on boot. Added: the Mushroom light, climate and cover cards, and the layout-card grid.
+> control, start on boot. Added: the Mushroom light, climate and cover cards (`layout: vertical` included), and the layout-card grid.
 > The text below is the original's and still describes the parts that were taken out.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://bunq.me/mennovanhout)
@@ -229,7 +229,8 @@ opens one full screen, and a refused code says so and clears. It rings the built
 
 `vertical-stack`, `horizontal-stack` and `grid` are rendered as layout, nested as deep as you
 like. In a horizontal stack every child is an equal column and keeps its own `height`, so give
-them the same one. `grid` takes `columns`; `square` is ignored.
+them the same one. `grid` takes `columns`. A grid of Mushroom cards is drawn
+in squares, as in Home Assistant, but no higher than fits; elsewhere `square` is ignored.
 
 ## On/off light cards
 

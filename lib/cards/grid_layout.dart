@@ -76,6 +76,10 @@ class CardGrid {
   /// its controls beside the name, a narrower one has them under it.
   static const wideMin = 76.0, wideMax = 84.0, narrowMin = 112.0;
 
+  /// On a tall screen a page-wide card may take a little more, once the
+  /// others have [narrowRoomy]. Its controls stay beside the name.
+  static const wideTall = 108.0, narrowRoomy = 160.0;
+
   /// A row nobody gave a height.
   static const _row = 120.0;
 
@@ -154,13 +158,15 @@ class CardGrid {
     final room = height - gaps;
     if (least.fold(0.0, (a, b) => a + b) > room) return done(least);
 
+    final wides = wide.where((w) => w).length;
+    final roomy = room - wides * wideTall >= (rows.length - wides) * narrowRoomy;
     final sum = rows.fold(0.0, (a, b) => a + b);
     final share = [for (final r in rows) r / sum * room];
     // settle the rows that hit a limit, share what is left by configured height
     final fixed = <int, double>{
       if (wide.contains(false))
         for (var i = 0; i < rows.length; i++)
-          if (wide[i]) i: share[i].clamp(wideMin, wideMax),
+          if (wide[i]) i: share[i].clamp(wideMin, roomy ? wideTall : wideMax),
     };
     while (true) {
       final left = room - fixed.values.fold(0.0, (a, b) => a + b);

@@ -4,8 +4,11 @@
 typedef CardConfig = Map<String, dynamic>;
 
 class PanelPage {
-  const PanelPage(this.cards);
+  const PanelPage(this.cards, {this.badges = const []});
   final List<CardConfig> cards;
+
+  /// The view's own badges, shown above its cards.
+  final List<CardConfig> badges;
 }
 
 /// `custom:nspanel-light-card` -> `nspanel-light-card`.
@@ -106,11 +109,22 @@ List<PanelPage> pagesFromLovelace(Map<String, dynamic> config) {
         pages.add(PanelPage(_flatten(child)));
       }
     } else if (cards.isNotEmpty) {
-      pages.add(PanelPage(cards.expand(_flatten).toList()));
+      pages.add(
+        PanelPage(cards.expand(_flatten).toList(), badges: _badgesOf(v)),
+      );
     }
   }
   return pages;
 }
+
+/// Home Assistant's `entity` badges, a bare entity id included. A `panel` view
+/// shows none there either, and badges from add-ons are left out.
+List<CardConfig> _badgesOf(Map v) => v['type'] == 'panel'
+    ? const []
+    : [
+        for (final b in v.cast<String, dynamic>().maps('badges'))
+          if (b['entity'] is String && (b['type'] ?? 'entity') == 'entity') b,
+      ];
 
 List<CardConfig> _cardsOf(Map v) {
   final direct = (v['cards'] as List?) ?? const [];

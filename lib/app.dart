@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'boot.dart';
+import 'cards/badges.dart';
 import 'cards/env.dart';
 import 'cards/registry.dart';
 import 'cards/visible.dart';
@@ -170,9 +171,15 @@ class _DashboardState extends State<Dashboard> {
 
   // a card whose `visibility` (or conditional card's `conditions`) does not
   // hold is left out, and the page closes up around it
-  Widget _page(PanelPage p) => p.cards.length == 1 && fillsPage(p.cards.first)
-      ? buildCard(p.cards.first, _env)
-      : _column(p);
+  Widget _page(PanelPage p) {
+    final fills = p.cards.length == 1 && fillsPage(p.cards.first);
+    return underBadges(
+      p.badges,
+      _env,
+      fills ? buildCard(p.cards.first, _env) : _column(p),
+      fills: fills,
+    );
+  }
 
   Widget _column(PanelPage p) => VisibleCards(
     cards: p.cards,

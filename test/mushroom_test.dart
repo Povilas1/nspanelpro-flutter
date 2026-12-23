@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nspanel_app/cards/badges.dart';
 import 'package:nspanel_app/cards/env.dart';
 import 'package:nspanel_app/cards/grid_layout.dart';
 import 'package:nspanel_app/cards/registry.dart';
@@ -98,9 +99,11 @@ Future<FakeHa> mount(
   WidgetTester tester, {
   Map<String, dynamic>? card,
   double text = 1,
+  Size screen = const Size(480, 480),
+  List<Map<String, dynamic>> badges = const [],
   Map<String, Map<String, dynamic>> change = const {},
 }) async {
-  tester.view.physicalSize = const Size(480, 480);
+  tester.view.physicalSize = screen;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -128,13 +131,15 @@ Future<FakeHa> mount(
       home: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(12),
-          child: buildCard(
-            card ?? room,
-            PanelEnv(
-              states: states,
-              conn: conn,
-              settings: Settings(url: 'http://fake', token: 'test'),
-            ),
+          child: Builder(
+            builder: (_) {
+              final env = PanelEnv(
+                states: states,
+                conn: conn,
+                settings: Settings(url: 'http://fake', token: 'test'),
+              );
+              return underBadges(badges, env, buildCard(card ?? room, env), fills: true);
+            },
           ),
         ),
       ),
@@ -154,6 +159,39 @@ Finder button(String name, String label) => inCard(
 );
 
 void main() {
+  testWidgets('a tall screen: badges on top, the rest shares the height', (tester) async {
+    const tall = Size(500, 889);
+    final sensors = {
+      'sensor.t': st('sensor.t', '23.25', {'device_class': 'temperature', 'unit_of_measurement': '°C'}),
+      'sensor.h': st('sensor.h', '45.2999992', {'device_class': 'humidity', 'unit_of_measurement': '%'}),
+    };
+    final badges = pagesFromLovelace({
+      'views': [
+        {
+          'cards': [room],
+          'badges': [
+            {'type': 'entity', 'entity': 'sensor.t', 'show_name': false},
+            {'type': 'entity', 'entity': 'sensor.h', 'show_name': false},
+            {'type': 'custom:mushroom-template-badge', 'content': 'x'},
+          ],
+        },
+      ],
+    }).single.badges;
+    expect(badges, hasLength(2));
+    await mount(tester, screen: tall, badges: badges, change: sensors);
+    expect(tester.takeException(), isNull);
+    expect(find.text('45.3%'), findsOneWidget);
+    final badge = tester.getRect(find.textContaining('°C').first);
+    final one = tester.getRect(cardOf('one')), ac = tester.getRect(cardOf('AC'));
+    expect(badge.bottom, lessThan(one.top));
+    expect(tester.getRect(cardOf('Blinds')).bottom, moreOrLessEquals(877));
+    expect(one.height, greaterThan(200));
+    expect(ac.height, CardGrid.wideTall);
+    // still beside the name
+    expect(tester.getRect(button('Blinds', 'Stop')).top, lessThan(tester.getRect(find.text('Blinds')).bottom));
+    expect(find.byType(SingleChildScrollView), findsNothing);
+  });
+
   testWidgets('the whole room fits on the screen, nothing cut', (tester) async {
     await mount(tester);
     expect(find.byType(SingleChildScrollView), findsNothing);

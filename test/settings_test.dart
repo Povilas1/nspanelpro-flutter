@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nspanel_app/config/settings.dart';
 
@@ -28,77 +30,52 @@ void main() {
     expect(s.resolve('https://cdn.example.com/a.jpg'), 'https://cdn.example.com/a.jpg');
   });
 
-  group('the voice block in setup.json', () {
-    final current = Settings(url: 'http://ha:8123', token: 't', name: 'Dining');
-
-    test('read in full', () {
-      final s = Settings.fromSetup({
-        'voice': {
-          'enabled': true,
-          'wake_word': '/local/wakewords/hey_sammy.json',
-          'pipeline': ' sammy ',
-          'status_entity': 'input_select.sammy_status',
-          'cutoff': 0.95,
-          'sounds': false,
-        },
-      }, current)!;
-      expect(s.voiceEnabled, isTrue);
-      expect(s.voiceWakeWord, '/local/wakewords/hey_sammy.json');
-      expect(s.voicePipeline, 'sammy');
-      expect(s.voiceStatusEntity, 'input_select.sammy_status');
-      expect(s.voiceCutoff, 0.95);
-      expect(s.voiceSounds, isFalse);
-      expect(s.name, 'Dining', reason: 'a partial file keeps the rest');
-      expect(s.token, 't');
+  group('stored on the panel', () {
+    late Directory dir;
+    setUp(() => SettingsStore.dir = dir = Directory.systemTemp.createTempSync('ns'));
+    tearDown(() {
+      SettingsStore.dir = null;
+      dir.deleteSync(recursive: true);
     });
 
-    test(
-      'defaults: on, no wake word, preferred pipeline, no status entity',
-      () {
-        final s = Settings.fromSetup({'voice': <String, dynamic>{}}, current)!;
-        expect(s.voiceEnabled, isTrue);
-        expect(s.voiceWakeWord, '');
-        expect(s.voicePipeline, '');
-        expect(s.voiceStatusEntity, '');
-        expect(s.voiceCutoff, isNull);
-        expect(s.voiceSounds, isTrue);
-      },
-    );
+    test('nothing stored is no settings', () => expect(Settings.load(), isNull));
 
-    test('kept when the file does not mention it, cleared by null', () {
-      final on = Settings(url: 'u', token: 't', voice: {'enabled': true});
-      expect(Settings.fromSetup({'name': 'x'}, on)!.voiceEnabled, isTrue);
-      expect(Settings.fromSetup({'voice': null}, on)!.voiceEnabled, isFalse);
-      expect(
-        Settings.fromSetup({
-          'voice': {'enabled': false},
-        }, on)!.voiceEnabled,
-        isFalse,
-      );
-      expect(current.voiceEnabled, isFalse, reason: 'no block, no microphone');
+    test('saved and loaded again, the cached dashboard too', () {
+      Settings(
+          url: 'http://ha:8123',
+          token: 't',
+          dashboard: 'panel',
+          textSize: 110,
+          language: 'nl',
+          haLanguage: 'de',
+          popupTimeout: 0,
+        )
+        ..save()
+        ..cacheConfig('{"views":[]}');
+      final s = Settings.load()!;
+      expect((s.url, s.token, s.dashboard, s.textSize), ('http://ha:8123', 't', 'panel', 110));
+      expect((s.language, s.haLanguage, s.popupTimeout), ('nl', 'de', 0));
+      expect(s.cachedConfig, '{"views":[]}');
     });
 
-    test('no url or token anywhere is no settings', () {
-      expect(Settings.fromSetup({'voice': {}}, null), isNull);
+    test('setup.json is taken once, on top of what is there', () {
+      Settings(url: 'http://ha:8123', token: 't', dashboard: 'panel').save();
+      final ext = Directory('${dir.path}/ext')..createSync();
+      final f = File('${ext.path}/setup.json')..writeAsStringSync('{"dashboard":"other"}');
+      expect(Settings.consumeSetupFile(ext), isTrue);
+      expect(f.existsSync(), isFalse, reason: 'it can hold the token');
+      expect(Settings.load()!.dashboard, 'other');
+      expect(Settings.load()!.token, 't');
+      expect(Settings.consumeSetupFile(ext), isFalse);
+    });
+
+    test('a broken file is no crash', () {
+      File('${dir.path}/settings.json').writeAsStringSync('{"url":');
+      expect(Settings.load(), isNull);
     });
   });
 
-  test('the volume mix: defaults, setup.json, clamped to 0-100', () {
-    final none = Settings(url: 'u', token: 't');
-    expect(none.notificationVolume, 100);
-    expect(none.speechVolume, 100);
-    expect(none.assistantVolume, 70, reason: 'the plings sit under speech');
-
-    final s = Settings.fromSetup({
-      'volumes': {'notifications': 40, 'speech': 150, 'assistant': -3},
-    }, none)!;
-    expect(s.notificationVolume, 40);
-    expect(s.speechVolume, 100);
-    expect(s.assistantVolume, 0);
-    expect(
-      Settings.fromSetup({'name': 'x'}, s)!.notificationVolume,
-      40,
-      reason: 'a partial file keeps the mix',
-    );
+  test('no url or token anywhere is no settings', () {
+    expect(Settings.fromSetup({'dashboard': 'x'}, null), isNull);
   });
 }

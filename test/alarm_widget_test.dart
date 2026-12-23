@@ -26,8 +26,7 @@ void main() {
     await conn.start();
     await ready.future.timeout(const Duration(seconds: 2));
 
-    final played = <String>[];
-    final env = PanelEnv(states: states, conn: conn, settings: Settings(url: 'http://x', token: 't'), play: played.add);
+    final env = PanelEnv(states: states, conn: conn, settings: Settings(url: 'http://x', token: 't'));
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: AlarmCard(
@@ -55,7 +54,6 @@ void main() {
     expect(find.text('Armed away'), findsOneWidget);
     expect(find.text('Disarm'), findsOneWidget);
     expect(find.text('Away'), findsNothing);
-    expect(played, ['sound:armed']);
 
     // disarm wants a code: the keypad
     await tester.tap(find.text('Disarm'));
@@ -85,7 +83,6 @@ void main() {
     expect(find.text('Wrong code'), findsNothing);
     expect(find.text('Disarmed'), findsOneWidget);
     expect(find.text('Away'), findsOneWidget);
-    expect(played, ['sound:armed', 'sound:disarmed']);
     expect(fake.calls.last, contains('"code":"1234"'));
 
     await tester.pump(const Duration(seconds: 4)); // the wrong-code and echo timers

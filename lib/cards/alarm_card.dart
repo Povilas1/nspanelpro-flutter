@@ -106,22 +106,10 @@ class _AlarmCardState extends State<AlarmCard> {
   void _onState() {
     final now = widget.env.states.get(_id)?.state;
     if (now == _last) return;
-    final was = _last;
     _last = now;
     if (_pendingLabel != null) {
       _pending?.cancel();
       _pendingLabel = null;
-    }
-    // Not on the first state after a reconnect (was == null): that is the
-    // house as it is, not something that just happened.
-    if (was != null && c.boolOr('sounds', true) && widget.env.play != null) {
-      if (now == 'triggered') {
-        widget.env.play!('sound:alarm');
-      } else if (now == 'disarmed') {
-        widget.env.play!('sound:disarmed');
-      } else if (now != null && now.startsWith('armed_')) {
-        widget.env.play!('sound:armed');
-      }
     }
   }
 

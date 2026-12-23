@@ -32,11 +32,6 @@ class FakeHa implements HaTransport {
   final bool userData;
   int? _userDataSub;
 
-  /// camera/stream: refused (unknown_command) while both are unset, the URL
-  /// when [streamUrl] is set, and never answered while [streamHangs].
-  String? streamUrl;
-  bool streamHangs = false;
-
   /// auth/current_user: the id of the token's user.
   String currentUserId = 'panel-user';
 
@@ -60,132 +55,36 @@ class FakeHa implements HaTransport {
   final _subs = <int, String>{};
   bool closed = false;
 
-  // ---- the voice pipeline (assist_pipeline/run) ----
-  /// Every binary frame, handler byte included.
-  final binary = <List<int>>[];
-
-  /// Every assist_pipeline/run message.
-  final runs = <Map<String, dynamic>>[];
-
-  /// HA's VAD: after this many audio frames it says the speech ended.
-  /// Null = it never does (the panel's safety timeout has to end it).
-  int? vadAfterFrames;
-
-  /// An error code the pipeline ends with after the speech, instead of an
-  /// answer (`stt-no-text-recognized`, say).
-  String? pipelineError;
-
-  /// Whether the answer asks for a reply without a wake word.
-  bool continueConversation = false;
-
-  /// False: the answer has no speech, so no tts-end.
-  bool speaks = true;
-
-  /// A wake word another device has just claimed: a run carrying this
-  /// `wake_word_phrase` is refused as HA does within its 2 s cooldown.
-  String? claimedPhrase;
-  int? _runId;
-  int _runFrames = 0;
-
   @override
   Stream<String> get messages => _out.stream;
 
   void _emit(Map<String, dynamic> m) => _out.add(jsonEncode(m));
-
-  void _event(String type, [Map<String, dynamic> data = const {}]) => _emit({
-    'id': _runId,
-    'type': 'event',
-    'event': {'type': type, 'data': data, 'timestamp': 'now'},
-  });
-
-  @override
-  void sendBytes(List<int> data) {
-    binary.add(List.of(data));
-    if (_runId == null || data.isEmpty || data.first != 7) return;
-    if (data.length > 1) {
-      _runFrames++;
-      if (_runFrames == vadAfterFrames) _event('stt-vad-end');
-      return;
-    }
-    // the handler byte alone: the panel is done talking
-    final err = pipelineError;
-    if (err != null) {
-      _event('error', {'code': err, 'message': 'fake error $err'});
-      _event('run-end');
-      _runId = null;
-      return;
-    }
-    _event('stt-end', {
-      'stt_output': {'text': 'what time is it'},
-    });
-    _event('intent-start');
-    _event('intent-end', {
-      'intent_output': {
-        'conversation_id': 'conv-${runs.length}',
-        'continue_conversation': continueConversation,
-        'response': {
-          'speech': {
-            'plain': {'speech': 'It is noon'},
-          },
-        },
-      },
-    });
-    if (speaks) {
-      _event('tts-start');
-      _event('tts-end', {
-        'tts_output': {
-          'url': '/api/tts_proxy/x.mp3',
-          'mime_type': 'audio/mpeg',
-        },
-      });
-    }
-    _event('run-end');
-    _runId = null;
-  }
 
   @override
   void send(String data) {
     final msg = (jsonDecode(data) as Map).cast<String, dynamic>();
     sent.add(msg);
     switch (msg['type']) {
-      case 'assist_pipeline/run':
-        runs.add(msg);
-        _runId = msg['id'] as int;
-        _runFrames = 0;
-        _emit({
-          'id': msg['id'],
-          'type': 'result',
-          'success': true,
-          'result': null,
-        });
-        _event('run-start', {
-          'pipeline': 'sammy',
-          'language': 'en',
-          'runner_data': {'stt_binary_handler_id': 7, 'timeout': 300},
-        });
-        final phrase = (msg['input'] as Map?)?['wake_word_phrase'];
-        if (phrase != null && phrase == claimedPhrase) {
-          _event('error', {
-            'code': 'duplicate_wake_up_detected',
-            'message': 'Duplicate wake-up detected for $phrase',
-          });
-          _event('run-end');
-          _runId = null;
-          return;
-        }
-        _event('stt-start');
       case 'auth':
         _emit(
           msg['access_token'] == acceptToken
               ? {'type': 'auth_ok', 'ha_version': 'test'}
               : {'type': 'auth_invalid', 'message': 'invalid access token'},
         );
-      case 'get_states':
+      case 'subscribe_entities':
+        final id = msg['id'] as int;
+        final ids = (msg['entity_ids'] as List).cast<String>();
+        _entitySubs[id] = ids;
+        _emit({'id': id, 'type': 'result', 'success': true, 'result': null});
         _emit({
-          'id': msg['id'],
-          'type': 'result',
-          'success': true,
-          'result': states.values.toList(),
+          'id': id,
+          'type': 'event',
+          'event': {
+            'a': {
+              for (final e in ids)
+                if (states[e] != null) e: _compressed(e),
+            },
+          },
         });
       case 'subscribe_events':
         _subs[msg['id'] as int] = msg['event_type'] as String;
@@ -310,15 +209,6 @@ class FakeHa implements HaTransport {
           'type': 'event',
           'event': {'type': msg['forecast_type'], 'forecast': forecast},
         });
-      case 'camera/stream' when streamHangs:
-        break;
-      case 'camera/stream' when streamUrl != null:
-        _emit({
-          'id': msg['id'],
-          'type': 'result',
-          'success': true,
-          'result': {'url': streamUrl},
-        });
       case 'render_template':
         final id = msg['id'] as int;
         final tpl = msg['template'] as String;
@@ -409,17 +299,62 @@ class FakeHa implements HaTransport {
     });
   }
 
+  final _entitySubs = <int, List<String>>{};
+  final _last = <String, Map<String, dynamic>>{};
+
+  Map<String, dynamic> _compressed(String id) {
+    final now = <String, dynamic>{
+      's': states[id]!['state'],
+      'a': {...states[id]!['attributes'] as Map},
+      'c': 'ctx',
+      'lc': 1.0,
+    };
+    _last[id] = now;
+    return now;
+  }
+
+  /// The entity changed (or, with its state taken out of [states], went
+  /// away): the difference, to the subscriptions that follow it.
   void push(String id) {
-    for (final e in _subs.entries) {
-      if (e.value != 'state_changed') continue;
-      _emit({
-        'id': e.key,
-        'type': 'event',
-        'event': {
-          'event_type': 'state_changed',
-          'data': {'entity_id': id, 'new_state': states[id], 'old_state': null},
-        },
-      });
+    for (final e in _entitySubs.entries.toList()) {
+      if (!e.value.contains(id)) continue;
+      final was = _last[id];
+      final Map<String, dynamic> event;
+      if (states[id] == null) {
+        _last.remove(id);
+        event = {
+          'r': [id],
+        };
+      } else if (was == null) {
+        event = {
+          'a': {id: _compressed(id)},
+        };
+      } else {
+        final now = _compressed(id);
+        final a = now['a'] as Map, b = was['a'] as Map;
+        final set = {
+          for (final k in a.keys)
+            if (!b.containsKey(k) || jsonEncode(b[k]) != jsonEncode(a[k]))
+              k: a[k],
+        };
+        final gone = [
+          for (final k in b.keys)
+            if (!a.containsKey(k)) k,
+        ];
+        event = {
+          'c': {
+            id: {
+              '+': {
+                if (now['s'] != was['s']) 's': now['s'],
+                if (set.isNotEmpty) 'a': set,
+                'lu': 2.0,
+              },
+              if (gone.isNotEmpty) '-': {'a': gone},
+            },
+          },
+        };
+      }
+      _emit({'id': e.key, 'type': 'event', 'event': event});
     }
   }
 
@@ -456,22 +391,63 @@ void main() {
 
   tearDown(() => conn.dispose());
 
-  test('auths, seeds every state, and reports online', () async {
-    final ready = Completer<void>();
-    conn.onReady = ready.complete;
+  test('asks for the entities in use, and for nothing else', () async {
+    states.listen('light.a');
+    states.listen('sensor.t');
     await conn.start();
-    await ready.future.timeout(const Duration(seconds: 2));
+    await pumpEventQueue();
 
     expect(conn.status.value, HaStatus.online);
     expect(states.get('light.a')?.isOn, isTrue);
+    expect(states.get('light.a')?.numAttr('brightness'), 173);
     expect(states.get('sensor.t')?.numeric, 21.4);
     expect(fake.sent.first['type'], 'auth');
+    expect(fake.sent.any((m) => m['type'] == 'get_states'), isFalse);
     expect(
-      fake.sent
-          .where((m) => m['type'] == 'subscribe_events')
-          .single['event_type'],
-      'state_changed',
+      fake.sent.where((m) => m['type'] == 'subscribe_entities').single['entity_ids'],
+      ['light.a', 'sensor.t'],
     );
+  });
+
+  test('an entity first used later is asked for then, together', () async {
+    states.listen('light.a');
+    await conn.start();
+    await pumpEventQueue();
+    states.listen('sensor.t');
+    states.get('light.b');
+    states.listen('sensor.t');
+    await pumpEventQueue();
+    final asked = fake.sent.where((m) => m['type'] == 'subscribe_entities').toList();
+    expect(asked.length, 2);
+    expect(asked.last['entity_ids'], ['sensor.t', 'light.b']);
+    expect(states.get('sensor.t')?.state, '21.4');
+    expect(states.get('light.b'), isNull);
+  });
+
+  test('attributes that go away go, and a removed entity is null', () async {
+    final n = states.listen('light.a');
+    await conn.start();
+    await pumpEventQueue();
+    (fake.states['light.a']!['attributes'] as Map).remove('brightness');
+    fake.push('light.a');
+    await pumpEventQueue();
+    expect(n.value!.attributes, {'friendly_name': 'A'});
+    expect(n.value!.state, 'on');
+    fake.states.remove('light.a');
+    fake.push('light.a');
+    await pumpEventQueue();
+    expect(n.value, isNull);
+  });
+
+  test('a change nothing draws does not notify', () async {
+    var n = 0;
+    states.listen('light.a').addListener(() => n++);
+    await conn.start();
+    await pumpEventQueue();
+    expect(n, 1);
+    fake.push('light.a'); // only last_updated moved
+    await pumpEventQueue();
+    expect(n, 1);
   });
 
   test(
@@ -505,8 +481,11 @@ void main() {
   test('an untouched entity never notifies', () async {
     final ready = Completer<void>();
     conn.onReady = ready.complete;
+    states.listen('sensor.t');
+    states.listen('light.a');
     await conn.start();
     await ready.future;
+    await pumpEventQueue();
 
     var sensorNotified = 0;
     states.listen('sensor.t').addListener(() => sensorNotified++);
@@ -531,7 +510,7 @@ void main() {
     'each connection is a new generation, and onReady runs on every one',
     () async {
       var fake = FakeHa({'light.a': st('light.a', 'on', {})});
-      final states = HaStates();
+      final states = HaStates()..listen('light.a')..listen('light.gone');
       var readies = 0;
       final conn = HaConnection(
         transportFactory: () async => fake,
@@ -553,9 +532,9 @@ void main() {
       expect(readies, 2);
       expect(
         fake.sent
-            .where((m) => m['type'] == 'subscribe_events')
-            .single['event_type'],
-        'state_changed',
+            .where((m) => m['type'] == 'subscribe_entities')
+            .single['entity_ids'],
+        ['light.a', 'light.gone'],
         reason: 'the new socket has to be subscribed again',
       );
       unawaited(conn.dispose());
@@ -575,25 +554,6 @@ void main() {
     await unsub();
     expect(fake.sent.any((m) => m['type'] == 'unsubscribe_events'), isTrue);
   });
-
-  test(
-    'binary frames carry the handler id first, and not while offline',
-    () async {
-      conn.sendBinary(7, [1, 2]);
-      final ready = Completer<void>();
-      conn.onReady = ready.complete;
-      await conn.start();
-      await ready.future;
-      expect(fake.binary, isEmpty, reason: 'nothing before auth');
-
-      conn.sendBinary(7, [1, 2, 3]);
-      conn.sendBinary(7, const []);
-      expect(fake.binary, [
-        [7, 1, 2, 3],
-        [7],
-      ]);
-    },
-  );
 
   test('a rejected token is reported and not retried', () async {
     final bad = HaConnection(

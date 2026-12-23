@@ -9,10 +9,11 @@ class FrameWatch {
 
   final Duration budget;
 
-  /// How many slow frames since launch. Published to HA as a diagnostic.
+  /// How many slow frames since launch.
   final slow = ValueNotifier<int>(0);
 
   void start() => SchedulerBinding.instance.addTimingsCallback(_onTimings);
+  void stop() => SchedulerBinding.instance.removeTimingsCallback(_onTimings);
 
   void _onTimings(List<FrameTiming> timings) {
     for (final t in timings) {

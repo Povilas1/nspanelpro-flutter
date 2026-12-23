@@ -5,12 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nspanel_app/cards/env.dart';
 import 'package:nspanel_app/cards/registry.dart';
 import 'package:nspanel_app/cards/weather_card.dart';
-import 'package:nspanel_app/config/screensaver.dart';
 import 'package:nspanel_app/config/settings.dart';
 import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/ui/info_shell.dart';
-import 'package:nspanel_app/ui/saver_weather.dart';
 import 'package:nspanel_app/util/weather.dart';
 
 import 'connection_test.dart' show FakeHa, st;
@@ -137,24 +135,6 @@ void main() {
       5,
       reason: "HA's default",
     );
-  });
-
-  test('the screensaver weather keys, kept through the overrides from HA', () {
-    final s = ScreensaverConfig.fromMap({
-      'weather': 'weather.home',
-      'weather_forecast': false,
-    });
-    expect(s.weather, 'weather.home');
-    expect(s.weatherForecast, isFalse);
-    final o = s.withOverrides({'after': 60});
-    expect(o.weather, 'weather.home');
-    expect(o.weatherForecast, isFalse);
-    expect(
-      ScreensaverConfig.fromMap({'weather': 'sensor.temp'}).weather,
-      isNull,
-      reason: 'only a weather entity',
-    );
-    expect(ScreensaverConfig.fromMap({}).weather, isNull);
   });
 
   testWidgets(
@@ -419,39 +399,6 @@ void main() {
     expect(find.text(day), findsWidgets);
     expect(find.text(hourOf(forecast[1])), findsNothing);
 
-    await tester.pumpWidget(const SizedBox());
-    unawaited(env.conn.dispose());
-  });
-
-  testWidgets('the screensaver weather: now, and today', (tester) async {
-    final fake = FakeHa({
-      'weather.home': st('weather.home', 'rainy', {
-        'temperature': 11.6,
-        'temperature_unit': '°C',
-        'forecast': [_forecast[1]..['templow'] = 9.0],
-      }),
-    });
-    final env = await _env(fake);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SaverWeather(entity: 'weather.home', env: env),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('12°  Rainy'), findsOneWidget);
-    expect(find.text('12° / 9° · 80% · 1.2mm rain'), findsOneWidget);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SaverWeather(entity: 'weather.home', env: env, forecast: false),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('12°  Rainy'), findsOneWidget);
-    expect(find.textContaining('rain'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     unawaited(env.conn.dispose());
   });

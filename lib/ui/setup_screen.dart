@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../config/settings.dart';
 import '../l10n/strings.dart';
-import '../update/updater.dart';
-import '../util/proximity.dart';
 import 'theme.dart';
 
 /// Where is Home Assistant, and who are we. Shown once, and again on a
@@ -13,12 +11,10 @@ class SetupScreen extends StatefulWidget {
     super.key,
     this.initial,
     this.message,
-    this.updater,
     required this.onSaved,
   });
   final Settings? initial;
   final String? message;
-  final Updater? updater;
   final ValueChanged<Settings> onSaved;
 
   @override
@@ -32,16 +28,6 @@ class _SetupScreenState extends State<SetupScreen> {
   late final _dash = TextEditingController(
     text: widget.initial?.dashboard ?? '',
   );
-  late final _name = TextEditingController(
-    text: widget.initial?.name ?? 'NSPanel',
-  );
-  late final _mqttHost = TextEditingController(
-    text: widget.initial?.mqttAddress ?? '',
-  );
-  late final _mqttUser = TextEditingController(
-    text: widget.initial?.mqttUser ?? '',
-  );
-  final _mqttPass = TextEditingController();
   late final _textSize = TextEditingController(
     text: '${widget.initial?.textSize ?? 100}',
   );
@@ -59,10 +45,6 @@ class _SetupScreenState extends State<SetupScreen> {
     for (final c in [
       _url,
       _dash,
-      _name,
-      _mqttHost,
-      _mqttUser,
-      _mqttPass,
       _textSize,
       _token,
     ]) {
@@ -79,41 +61,20 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() => _err = L.of(context).setupBothNeeded);
       return;
     }
-    final host = _mqttHost.text.trim();
-    Map<String, dynamic>? mqtt;
-    if (host.isNotEmpty) {
-      // host[:port]; an empty password keeps the stored one
-      final parts = host.split(':');
-      mqtt = {
-        'host': parts.first,
-        'port': parts.length > 1 ? int.tryParse(parts[1]) ?? 1883 : 1883,
-        'username': _mqttUser.text.trim(),
-        'password': _mqttPass.text.isEmpty
-            ? (widget.initial?.mqttPass ?? '')
-            : _mqttPass.text,
-      };
-    }
     final s = Settings(
       url: _url.text.trim(),
       token: token,
       dashboard: _dash.text.trim(),
       cachedConfig: widget.initial?.cachedConfig,
-      screensaver: widget.initial?.screensaver,
-      mqtt: mqtt,
-      name: _name.text.trim().isEmpty ? 'NSPanel' : _name.text.trim(),
-      ttsEngine: widget.initial?.ttsEngine ?? '',
-      feedback: widget.initial?.feedback,
-      overrides: widget.initial?.overrides,
-      brightness: widget.initial?.brightness,
       textSize: int.tryParse(_textSize.text.trim()) ??
           widget.initial?.textSize ??
           100,
       language: widget.initial?.language ?? '',
       haLanguage: widget.initial?.haLanguage ?? '',
-      returnAfter: widget.initial?.returnAfter ?? 0,
       popupTimeout: widget.initial?.popupTimeout ?? 30,
     );
-    s.save().then((_) => widget.onSaved(s));
+    s.save();
+    widget.onSaved(s);
   }
 
   @override
@@ -181,52 +142,6 @@ class _SetupScreenState extends State<SetupScreen> {
               controller: _dash,
               decoration: field.copyWith(hintText: '${t.setupExample} nspanel'),
             ),
-            const SizedBox(height: 16),
-            Text(
-              t.setupDeviceName,
-              style: const TextStyle(color: Ns.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _name,
-              decoration: field.copyWith(hintText: 'NSPanel Dining'),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              t.setupMqtt,
-              style: const TextStyle(color: Ns.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _mqttHost,
-              keyboardType: TextInputType.url,
-              decoration: field.copyWith(
-                hintText: '${t.setupExample} 10.0.0.2, homeassistant.local:1883',
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _mqttUser,
-                    decoration: field.copyWith(hintText: t.setupMqttUser),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _mqttPass,
-                    obscureText: true,
-                    decoration: field.copyWith(
-                      hintText: widget.initial?.mqttPass != null
-                          ? t.setupPassKept
-                          : t.setupMqttPass,
-                    ),
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 12),
             Text(
               t.setupTextSize(Settings.minTextSize, Settings.maxTextSize),
@@ -265,92 +180,9 @@ class _SetupScreenState extends State<SetupScreen> {
                 child: Text(t.setupConnect),
               ),
             ),
-            const SizedBox(height: 18),
-            // The proximity sensor, live, so you can watch what it does when
-            // you walk up and pick proximity_delta or an absolute threshold.
-            StreamBuilder<double>(
-              stream: Proximity.stream,
-              builder: (_, snap) => Text(
-                snap.hasError
-                    ? t.setupNoProximity
-                    : t.setupProximityNow(snap.data?.toStringAsFixed(0) ?? '…'),
-                style: const TextStyle(
-                  color: Ns.muted,
-                  fontSize: 13,
-                  fontFeatures: Ns.tabular,
-                ),
-              ),
-            ),
-            if (widget.updater != null) ...[
-              const SizedBox(height: 10),
-              _UpdateRow(updater: widget.updater!),
-            ],
           ],
         ),
       ),
     );
   }
-}
-
-/// The installed version, what GitHub has, and a button when they differ.
-/// The same install HA's update entity triggers, reachable from the panel.
-class _UpdateRow extends StatelessWidget {
-  const _UpdateRow({required this.updater});
-  final Updater updater;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: Listenable.merge([
-      updater.latest,
-      updater.progress,
-      updater.status,
-    ]),
-    builder: (context, _) {
-      final t = L.of(context);
-      final busy = updater.progress.value != null;
-      final status = updater.status.value;
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${t.setupApp} ${updater.installed}${status.isEmpty ? '' : ' · $status'}'
-              '${busy ? ' ${updater.progress.value}%' : ''}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Ns.muted,
-                fontSize: 13,
-                fontFeatures: Ns.tabular,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          if (updater.updateAvailable && !busy)
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Ns.mint,
-                foregroundColor: Ns.ground,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: () => updater.install(),
-              child: Text(t.setupUpdateTo(updater.latest.value!.version)),
-            )
-          else if (!busy)
-            TextButton(
-              onPressed: () => updater.check(),
-              child: Text(
-                t.setupCheckUpdates,
-                style: const TextStyle(color: Ns.muted, fontSize: 13),
-              ),
-            ),
-        ],
-      );
-    },
-  );
 }

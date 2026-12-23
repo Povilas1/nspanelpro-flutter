@@ -315,17 +315,6 @@ void main() {
     unawaited(conn.dispose());
   });
 
-  test('the setup screen shows a non-standard MQTT port', () {
-    Settings at(int? port) => Settings(
-      url: 'u',
-      token: 't',
-      mqtt: {'host': '10.0.0.2', 'port': ?port},
-    );
-    expect(at(1884).mqttAddress, '10.0.0.2:1884');
-    expect(at(1883).mqttAddress, '10.0.0.2');
-    expect(at(null).mqttAddress, '10.0.0.2');
-  });
-
   test('text size stays in range', () {
     final s = Settings(url: 'u', token: 't', textSize: 500);
     expect(s.textSize, Settings.maxTextSize);

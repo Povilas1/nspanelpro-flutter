@@ -3,8 +3,24 @@
 > **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
 > (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
 > Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
-> control, start on boot. Added: the Mushroom light, climate, cover and entity cards (`layout: vertical` included), a light theme, and the layout-card grid.
+> control, start on boot. Added: the Mushroom light, climate, cover and entity cards (`layout: vertical` included), a light theme, the layout-card grid, and an idle screen (below).
 > The text below is the original's and still describes the parts that were taken out.
+
+### The idle screen
+
+After a while without a touch the panel shows a painted sky with the time, the weather, the room's
+temperature and five days of forecast. The first touch brings the dashboard back and presses nothing.
+The time comes from Home Assistant, so a panel without NTP shows the right one. The app holds no wake
+lock: when the display dims or sleeps stays up to Android. It is off until `setup.json` has it:
+
+```json
+{"idle_screen": {"after": 60, "weather": "weather.home", "outdoor": "sensor.outside_temperature",
+  "indoor": "sensor.room_temperature", "humidity": "sensor.room_humidity", "language": "lt"}}
+```
+
+`after` is in seconds. Every entity may be left out; without `outdoor` the weather entity's own
+temperature shows. `language` (`en`, `nl`, `de`, `lt`) is for this screen only and follows the panel
+when left out. `"idle_screen": false` turns it off again.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://bunq.me/mennovanhout)
 

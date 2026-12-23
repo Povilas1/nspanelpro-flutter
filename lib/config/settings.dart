@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../l10n/strings.dart';
+import 'idle.dart';
 
 /// Two files in the app's private directory: the settings, and the last
 /// dashboard config HA sent. Read synchronously at start - they are a few kB,
@@ -46,6 +47,7 @@ class Settings {
     this.language = '',
     this.haLanguage = '',
     this.lightTheme = false,
+    this.idleScreen,
     int popupTimeout = 30,
   }) {
     this.textSize = textSize;
@@ -75,6 +77,10 @@ class Settings {
   /// Home Assistant's light theme instead of its dark one. setup.json's
   /// `theme` sets it: `light` or `dark`.
   bool lightTheme;
+
+  /// What shows when the panel is left alone; null is nothing. setup.json's
+  /// `idle_screen` sets it.
+  IdleConfig? idleScreen;
 
   /// The language Home Assistant last said it speaks, kept so the panel
   /// starts in it before the websocket is up.
@@ -147,6 +153,9 @@ class Settings {
       lightTheme: j.containsKey('theme')
           ? j['theme'] == 'light'
           : current?.lightTheme ?? false,
+      idleScreen: j.containsKey('idle_screen')
+          ? IdleConfig.fromJson(j['idle_screen'])
+          : current?.idleScreen,
     );
   }
 
@@ -174,6 +183,7 @@ class Settings {
       'ha_language': haLanguage,
       'popup_timeout': popupTimeout,
       'theme': lightTheme ? 'light' : 'dark',
+      'idle_screen': ?idleScreen?.toJson(),
     }),
   );
 

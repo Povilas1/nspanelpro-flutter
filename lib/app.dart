@@ -11,10 +11,13 @@ import 'cards/visible.dart';
 import 'config/dashboard.dart';
 import 'config/settings.dart';
 import 'ha/connection.dart';
+import 'ha/idle_feed.dart';
 import 'ha/states.dart';
 import 'ha/transport.dart';
 import 'l10n/ha_language.dart';
 import 'l10n/strings.dart';
+import 'ui/idle_gate.dart';
+import 'ui/idle_screen.dart';
 import 'ui/pager.dart';
 import 'ui/setup_screen.dart';
 import 'ui/sheet.dart';
@@ -117,6 +120,8 @@ class _DashboardState extends State<Dashboard> {
   final HaStates _states = HaStates();
   late final HaConnection _conn;
   late final PanelEnv _env;
+  late final _idle = widget.settings.idleScreen;
+  late final _idleFeed = IdleFeed(_conn, _idle?.weather ?? '');
   List<PanelPage> _pages = const [];
   PagerOptions _pager = const PagerOptions();
 
@@ -233,6 +238,7 @@ class _DashboardState extends State<Dashboard> {
     _warmTimer?.cancel();
     _frames.stop();
     _conn.status.removeListener(_onStatus);
+    _idleFeed.dispose();
     _conn.dispose();
     super.dispose();
   }
@@ -372,50 +378,13 @@ class _DashboardState extends State<Dashboard> {
         onPointerCancel: (e) => _pointerUp(e.pointer),
         child: Stack(
           children: [
-            if (_pages.isNotEmpty)
-              PanelPager(
-                key: ValueKey('pager|${_pager.dots}|${_pager.start}'),
-                showDots: _pager.dots,
-                initialPage: _pager.start,
-                pages: [for (final p in _pages) _page(p)],
-              )
-            else
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    error ?? t.connecting,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: error == null ? Ns.muted : Ns.danger,
-                      fontSize: 15,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
+            Positioned.fill(
+              child: IdleGate(
+                after: _idle?.after,
+                idle: (_) => IdleScreen(config: _idle!, env: _env, feed: _idleFeed),
+                child: _dashboard(t, error),
               ),
-            if (_warm)
-              Warmup(
-                onDone: () => setState(() => _warm = false),
-                children: [for (final p in _pages) _page(p)],
-              ),
-            if (error != null && _pages.isNotEmpty)
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: 30,
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Ns.surface,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    error,
-                    style: const TextStyle(color: Ns.danger, fontSize: 12),
-                  ),
-                ),
-              ),
+            ),
             Positioned(
               top: 6,
               right: 8,
@@ -440,4 +409,53 @@ class _DashboardState extends State<Dashboard> {
       ),
     );
   }
+
+  Widget _dashboard(Strings t, String? error) => Stack(
+    children: [
+      if (_pages.isNotEmpty)
+        PanelPager(
+          key: ValueKey('pager|${_pager.dots}|${_pager.start}'),
+          showDots: _pager.dots,
+          initialPage: _pager.start,
+          pages: [for (final p in _pages) _page(p)],
+        )
+      else
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              error ?? t.connecting,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: error == null ? Ns.muted : Ns.danger,
+                fontSize: 15,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ),
+      if (_warm)
+        Warmup(
+          onDone: () => setState(() => _warm = false),
+          children: [for (final p in _pages) _page(p)],
+        ),
+      if (error != null && _pages.isNotEmpty)
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 30,
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Ns.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              error,
+              style: const TextStyle(color: Ns.danger, fontSize: 12),
+            ),
+          ),
+        ),
+    ],
+  );
 }

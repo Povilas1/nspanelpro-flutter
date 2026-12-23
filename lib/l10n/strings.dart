@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// The languages the panel speaks. English is the fallback for everything
 /// else Home Assistant might be set to.
-enum Lang { en, nl, de }
+/// Lithuanian has the words of the idle screen; the rest is English in it.
+enum Lang { en, nl, de, lt }
 
 /// `nl`, `nl-BE`, `de_AT`, `en-GB` -> the language; anything we do not speak
 /// -> null, so the caller can fall through to the next source.
@@ -28,17 +29,23 @@ class Strings {
   static const en = Strings(Lang.en);
   static const nl = Strings(Lang.nl);
   static const de = Strings(Lang.de);
+  static const lt = Strings(Lang.lt);
   static Strings of(Lang l) => switch (l) {
     Lang.en => en,
     Lang.nl => nl,
     Lang.de => de,
+    Lang.lt => lt,
   };
 
-  String _t(String en, String nl, String de) => switch (lang) {
+  String _t(String en, String nl, String de, [String? lt]) => switch (lang) {
     Lang.en => en,
     Lang.nl => nl,
     Lang.de => de,
+    Lang.lt => lt ?? en,
   };
+
+  /// A formatted number with this language's decimal sign.
+  String number(String n) => lang == Lang.en ? n : n.replaceFirst('.', ',');
 
   // ---- shared states -------------------------------------------------------
 
@@ -102,11 +109,16 @@ class Strings {
     Lang.en => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     Lang.nl => const ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'],
     Lang.de => const ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+    Lang.lt => const ['pr', 'an', 'tr', 'kt', 'pn', 'št', 'sk'],
   };
   List<String> get daysLong => switch (lang) {
     Lang.en => const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     Lang.nl => const ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'],
     Lang.de => const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+    Lang.lt => const [
+      'pirmadienis', 'antradienis', 'trečiadienis', 'ketvirtadienis',
+      'penktadienis', 'šeštadienis', 'sekmadienis',
+    ],
   };
   List<String> get months => switch (lang) {
     Lang.en => const [
@@ -121,17 +133,23 @@ class Strings {
       'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
       'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
     ],
+    // as a date says them
+    Lang.lt => const [
+      'sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio',
+      'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio',
+    ],
   };
 
   String dayShort(DateTime d) => daysShort[d.weekday - 1];
 
   /// The clock's date line: `Monday 13 November`, `maandag 13 november`,
-  /// `Montag, 13. November`.
+  /// `Montag, 13. November`, `pirmadienis, lapkričio 13 d.`.
   String longDate(DateTime d) {
     final day = daysLong[d.weekday - 1], month = months[d.month - 1];
     return switch (lang) {
       Lang.en || Lang.nl => '$day ${d.day} $month',
       Lang.de => '$day, ${d.day}. $month',
+      Lang.lt => '$day, $month ${d.day} d.',
     };
   }
 
@@ -217,7 +235,7 @@ class Strings {
 
   // ---- calendar ------------------------------------------------------------
 
-  String get calToday => _t('Today', 'Vandaag', 'Heute');
+  String get calToday => _t('Today', 'Vandaag', 'Heute', 'Šiandien');
   String get calTomorrow => _t('Tomorrow', 'Morgen', 'Morgen');
   String get calAllDay => _t('All day', 'Hele dag', 'Ganztägig');
   String calUntil(String time) => _t('until $time', 'tot $time', 'bis $time');
@@ -230,6 +248,7 @@ class Strings {
     return switch (lang) {
       Lang.en || Lang.nl => '${dayShort(d)} ${d.day} $month',
       Lang.de => '${dayShort(d)}, ${d.day}. $month',
+      Lang.lt => '${dayShort(d)}, $month ${d.day}',
     };
   }
 
@@ -281,20 +300,20 @@ class Strings {
   /// HA's condition ids in a sentence. Anything not listed reads fine with
   /// its dashes turned into spaces.
   String condition(String id) => switch (id) {
-    'clear-night' => _t('Clear', 'Helder', 'Klar'),
-    'cloudy' => _t('Cloudy', 'Bewolkt', 'Bewölkt'),
-    'exceptional' => _t('Severe', 'Extreem weer', 'Unwetter'),
-    'fog' => _t('Fog', 'Mist', 'Nebel'),
-    'hail' => _t('Hail', 'Hagel', 'Hagel'),
-    'lightning' => _t('Lightning', 'Onweer', 'Gewitter'),
-    'lightning-rainy' => _t('Thunder, rain', 'Onweer, regen', 'Gewitter, Regen'),
-    'partlycloudy' => _t('Partly cloudy', 'Half bewolkt', 'Teilweise bewölkt'),
-    'pouring' => _t('Heavy rain', 'Stortregen', 'Starkregen'),
-    'rainy' => _t('Rainy', 'Regen', 'Regen'),
-    'snowy' => _t('Snowy', 'Sneeuw', 'Schnee'),
-    'snowy-rainy' => _t('Sleet', 'Natte sneeuw', 'Schneeregen'),
-    'sunny' => _t('Sunny', 'Zonnig', 'Sonnig'),
-    'windy' || 'windy-variant' => _t('Windy', 'Winderig', 'Windig'),
+    'clear-night' => _t('Clear', 'Helder', 'Klar', 'Giedra'),
+    'cloudy' => _t('Cloudy', 'Bewolkt', 'Bewölkt', 'Debesuota'),
+    'exceptional' => _t('Severe', 'Extreem weer', 'Unwetter', 'Pavojingas oras'),
+    'fog' => _t('Fog', 'Mist', 'Nebel', 'Rūkas'),
+    'hail' => _t('Hail', 'Hagel', 'Hagel', 'Kruša'),
+    'lightning' => _t('Lightning', 'Onweer', 'Gewitter', 'Žaibuoja'),
+    'lightning-rainy' => _t('Thunder, rain', 'Onweer, regen', 'Gewitter, Regen', 'Perkūnija'),
+    'partlycloudy' => _t('Partly cloudy', 'Half bewolkt', 'Teilweise bewölkt', 'Mažai debesų'),
+    'pouring' => _t('Heavy rain', 'Stortregen', 'Starkregen', 'Liūtis'),
+    'rainy' => _t('Rainy', 'Regen', 'Regen', 'Lietus'),
+    'snowy' => _t('Snowy', 'Sneeuw', 'Schnee', 'Sniegas'),
+    'snowy-rainy' => _t('Sleet', 'Natte sneeuw', 'Schneeregen', 'Šlapdriba'),
+    'sunny' => _t('Sunny', 'Zonnig', 'Sonnig', 'Saulėta'),
+    'windy' || 'windy-variant' => _t('Windy', 'Winderig', 'Windig', 'Vėjuota'),
     _ => state(id.replaceAll('-', ' ')),
   };
   String get night => _t('Night', 'Nacht', 'Nacht');

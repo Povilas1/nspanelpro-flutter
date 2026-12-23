@@ -45,6 +45,7 @@ class Settings {
     int textSize = 100,
     this.language = '',
     this.haLanguage = '',
+    this.lightTheme = false,
     int popupTimeout = 30,
   }) {
     this.textSize = textSize;
@@ -70,6 +71,10 @@ class Settings {
   /// The panel's language: `en`, `nl`, `de`, or empty to follow Home
   /// Assistant. setup.json's `language` sets it.
   String language;
+
+  /// Home Assistant's light theme instead of its dark one. setup.json's
+  /// `theme` sets it: `light` or `dark`.
+  bool lightTheme;
 
   /// The language Home Assistant last said it speaks, kept so the panel
   /// starts in it before the websocket is up.
@@ -139,6 +144,9 @@ class Settings {
       haLanguage: current?.haLanguage ?? '',
       popupTimeout:
           (j['popup_timeout'] as num?)?.toInt() ?? current?.popupTimeout ?? 30,
+      lightTheme: j.containsKey('theme')
+          ? j['theme'] == 'light'
+          : current?.lightTheme ?? false,
     );
   }
 
@@ -165,6 +173,7 @@ class Settings {
       'language': language,
       'ha_language': haLanguage,
       'popup_timeout': popupTimeout,
+      'theme': lightTheme ? 'light' : 'dark',
     }),
   );
 

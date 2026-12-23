@@ -289,7 +289,7 @@ class _SheetState extends State<ControlSheet> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       widget.format?.call(_v) ?? '${(_v * 100).round()}%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Ns.text,
                         fontSize: 68,
                         height: 1,
@@ -400,7 +400,7 @@ class _SheetState extends State<ControlSheet> {
           child: _Tap(
             semantics: 'decrease',
             onTap: () => _stepBy(-widget.step),
-            child: const Center(
+            child: Center(
               child: Icon(Icons.remove, color: Ns.text, size: 36),
             ),
           ),
@@ -414,7 +414,7 @@ class _SheetState extends State<ControlSheet> {
           child: _Tap(
             semantics: 'increase',
             onTap: () => _stepBy(widget.step),
-            child: const Center(
+            child: Center(
               child: Icon(Icons.add, color: Ns.text, size: 36),
             ),
           ),
@@ -456,7 +456,7 @@ class _SheetState extends State<ControlSheet> {
   }
 
   ({Color bg, Color fg}) _look(SheetAction a) => a.primary
-      ? (bg: widget.accent, fg: Ns.ground)
+      ? (bg: widget.accent, fg: Ns.on(widget.accent))
       : (bg: Ns.surface2, fg: Ns.text);
 
   Widget _row(SheetAction a) {
@@ -539,7 +539,7 @@ class _SheetState extends State<ControlSheet> {
       textAlign: TextAlign.center,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
+      style: TextStyle(
         color: Ns.text,
         fontSize: 44,
         fontWeight: FontWeight.w700,
@@ -584,7 +584,7 @@ class _SheetState extends State<ControlSheet> {
                       child: Icon(
                         a.icon ?? Icons.power_settings_new,
                         size: d * .36,
-                        color: on ? Ns.ground : Ns.muted,
+                        color: on ? Ns.on(widget.accent) : Ns.muted,
                       ),
                     ),
                   ),
@@ -634,7 +634,7 @@ class _Header extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Ns.text,
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
@@ -664,7 +664,7 @@ class _Header extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: Ns.text.withValues(alpha: .14),
               ),
-              child: const Icon(Icons.close, color: Ns.text, size: 42),
+              child: Icon(Icons.close, color: Ns.text, size: 42),
             ),
           ],
         ),

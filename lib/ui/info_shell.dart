@@ -168,7 +168,7 @@ class Tile extends StatelessWidget {
       decoration: BoxDecoration(
         color: alert
             ? (background ?? accent.withValues(alpha: .16))
-            : Colors.white.withValues(alpha: .06),
+            : Ns.over(.06),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(

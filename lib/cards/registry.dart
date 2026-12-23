@@ -44,6 +44,8 @@ Widget buildCard(CardConfig c, PanelEnv env) {
       return LightCard(config: c, env: env);
     case 'mushroom-light-card':
       return MushroomLight(config: c, env: env);
+    case 'mushroom-entity-card':
+      return MushroomEntity(config: c, env: env);
     case 'mushroom-climate-card':
       return MushroomClimate(config: c, env: env);
     case 'mushroom-cover-card':

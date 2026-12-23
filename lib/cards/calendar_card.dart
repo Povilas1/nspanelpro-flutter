@@ -376,7 +376,7 @@ class _CalendarCardState extends State<CalendarCard> {
         const SizedBox(height: 10),
         Text(
           tr.calNothing,
-          style: const TextStyle(
+          style: TextStyle(
             color: Ns.muted,
             fontSize: 17,
             fontWeight: FontWeight.w600,
@@ -406,7 +406,7 @@ class _CalendarCardState extends State<CalendarCard> {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         height: height,
-        color: rule?.background ?? Colors.white.withValues(alpha: .06),
+        color: rule?.background ?? Ns.over(.06),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -421,7 +421,7 @@ class _CalendarCardState extends State<CalendarCard> {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Ns.muted,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -452,7 +452,7 @@ class _CalendarCardState extends State<CalendarCard> {
                       name == null ? when : '$when · $name',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Ns.muted,
                         fontSize: 13,
                         height: 1.25,

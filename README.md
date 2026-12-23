@@ -3,7 +3,7 @@
 > **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
 > (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
 > Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
-> control, start on boot. Added: the Mushroom light, climate and cover cards (`layout: vertical` included), and the layout-card grid.
+> control, start on boot. Added: the Mushroom light, climate, cover and entity cards (`layout: vertical` included), a light theme, and the layout-card grid.
 > The text below is the original's and still describes the parts that were taken out.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://bunq.me/mennovanhout)
@@ -398,6 +398,9 @@ It is also on the setup screen, for a panel without MQTT, and `"text_size": 120`
 At 140% a card can need about 20 px more `height`. The screensaver has `clock_size` of its own
 and is left alone.
 
+**Theme.** `"theme": "light"` in `setup.json` draws the panel in Home Assistant's light colours;
+`"dark"` is the default.
+
 **Close popups after.** The page a long-press opens closes itself after this many seconds
 without a touch (30 by default, 0 is never); a finger resting on the slider holds it open. Also
 `"popup_timeout": 30` in `setup.json`.
@@ -497,7 +500,7 @@ computer too; it has your token in it. A later file is a **partial** update — 
 it change — which is how you re-point a panel at a different dashboard, or adjust its
 screensaver, from your desk without re-entering the token. The full set of keys is `url`,
 `token`, `dashboard`, `name`, `mqtt`, `tts_engine`, `screensaver`, `feedback`, `brightness`,
-`text_size`, `language`, `return_after`, `popup_timeout`, `voice` and `volumes`.
+`text_size`, `theme`, `language`, `return_after`, `popup_timeout`, `voice` and `volumes`.
 
 ### Touch feedback
 

@@ -1,13 +1,26 @@
 import 'package:flutter/material.dart';
 
-/// Home Assistant's own dark theme, so the panel and the dashboard it draws
-/// look like one thing. [ground] is also in drawable*/launch_background.xml.
+/// Home Assistant's own dark theme, or its light one, so the panel and the
+/// dashboard it draws look like one thing. The dark [ground] is also in
+/// drawable*/launch_background.xml.
 class Ns {
-  static const ground = Color(0xFF111111);
-  static const surface = Color(0xFF1C1C1C);
-  static const surface2 = Color(0xFF282828);
-  static const text = Color(0xFFE1E1E1);
-  static const muted = Color(0xFF9B9B9B);
+  /// The panel's `theme` setting. Set before the first frame and when the
+  /// settings are saved; everything is built anew after that.
+  static bool light = false;
+
+  static Color get ground => light ? const Color(0xFFFAFAFA) : const Color(0xFF111111);
+  static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF1C1C1C);
+  static Color get surface2 => light ? const Color(0xFFEBEBEB) : const Color(0xFF282828);
+  static Color get text => light ? const Color(0xFF141414) : const Color(0xFFE1E1E1);
+  static Color get muted => light ? const Color(0xFF5E5E5E) : const Color(0xFF9B9B9B);
+
+  /// A faint layer that lifts a control off the card it is on.
+  static Color over(double alpha) => (light ? Colors.black : Colors.white).withValues(alpha: alpha);
+
+  /// What is written on a surface filled with [accent].
+  static Color on(Color accent) =>
+      !light ? ground : accent.computeLuminance() > .35 ? text : Colors.white;
+
   static const amber = Color(0xFFFFB74A);
   static const sky = Color(0xFF7CC4FF);
   static const ember = Color(0xFFFF8A65);
@@ -22,15 +35,20 @@ class Ns {
   /// Text sits over an arbitrary fill, so it carries a small shadow - the
   /// same one the web card uses. Glyph shadows are rasterised with the text,
   /// not as a separate blur pass.
-  static const shadow = [Shadow(offset: Offset(0, 1), blurRadius: 3, color: Color(0x73000000))];
+  /// Dark text on a light card needs none.
+  static List<Shadow> get shadow => light
+      ? const []
+      : const [Shadow(offset: Offset(0, 1), blurRadius: 3, color: Color(0x73000000))];
 
   static const tabular = [FontFeature.tabularFigures()];
 
   static ThemeData theme() => ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
+        brightness: light ? Brightness.light : Brightness.dark,
         scaffoldBackgroundColor: ground,
-        colorScheme: const ColorScheme.dark(primary: amber, surface: surface),
+        colorScheme: light
+            ? ColorScheme.light(primary: amber, surface: surface)
+            : ColorScheme.dark(primary: amber, surface: surface),
         fontFamily: 'Roboto',
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,

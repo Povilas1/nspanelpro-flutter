@@ -255,10 +255,10 @@ class _FillBlock extends StatelessWidget {
       );
 }
 
-const nameStyle = TextStyle(
+TextStyle get nameStyle => TextStyle(
     color: Ns.text, fontSize: 22, fontWeight: FontWeight.w600, height: 28 / 22, letterSpacing: -.2, shadows: Ns.shadow);
-const subStyle = TextStyle(
-    color: Color(0xB8FFFFFF), fontSize: 15, fontWeight: FontWeight.w500, height: 20 / 15, shadows: Ns.shadow);
+TextStyle get subStyle => TextStyle(
+    color: Ns.light ? Ns.muted : const Color(0xB8FFFFFF), fontSize: 15, fontWeight: FontWeight.w500, height: 20 / 15, shadows: Ns.shadow);
 
 /// The big number in the top-right of a control card: `68` and a smaller `%`.
 class ValueText extends StatelessWidget {
@@ -307,7 +307,7 @@ class IconBox extends StatelessWidget {
         width: 52,
         height: 52,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: on ? .16 : .10),
+          color: Ns.over(on ? .16 : .10),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Icon(icon, size: 30, color: color ?? Ns.text),
@@ -325,7 +325,7 @@ class ChipRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = opaque
         ? Ns.surface2
-        : (on ? Colors.black.withValues(alpha: .34) : Colors.white.withValues(alpha: .10));
+        : (on && !Ns.light ? Colors.black.withValues(alpha: .34) : Ns.over(.10));
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
@@ -366,11 +366,11 @@ class _Chip extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
             child: spec.icon != null && spec.label.isEmpty
-                ? Icon(spec.icon, size: 26, color: Colors.white)
+                ? Icon(spec.icon, size: 26, color: Ns.light ? Ns.text : Colors.white)
                 : Text(spec.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: Ns.light ? Ns.text : Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
           ),
         ),
       ),

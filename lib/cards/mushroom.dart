@@ -6,6 +6,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import '../config/dashboard.dart';
 import '../ha/states.dart';
 import '../l10n/strings.dart';
+import '../ui/hold.dart';
 import '../ui/mushroom.dart';
 import '../ui/sheet.dart';
 import '../ui/theme.dart';
@@ -18,6 +19,7 @@ import 'light_capabilities.dart';
 import 'light_controls.dart';
 import 'light_sheet.dart';
 import 'light_tap.dart';
+import 'switch_sheet.dart';
 
 /// `tap_action` and `hold_action` as far as these cards go: `toggle`,
 /// `more-info`, `none`. Any other action is not something the panel can do,
@@ -154,6 +156,65 @@ class _MushroomLightState extends State<MushroomLight>
                 ),
           onTap: _action(c, 'tap_action', 'toggle', toggle: toggleLight, details: _details),
           onHold: _action(c, 'hold_action', 'more-info', toggle: toggleLight, details: _details),
+        );
+      },
+    );
+  }
+}
+
+// ---- entity ----------------------------------------------------------------
+
+/// `custom:mushroom-entity-card`: any entity by its state; a tap opens its
+/// page unless the card says `toggle`. That is a gate as often as it is a
+/// lamp, so it does what Home Assistant does and no more: `turn_on` or
+/// `turn_off` by the state it has, and a hold that switches takes as long as
+/// it does in a browser.
+class MushroomEntity extends StatelessWidget {
+  const MushroomEntity({super.key, required this.config, required this.env});
+  final CardConfig config;
+  final PanelEnv env;
+
+  static const holdToSwitch = Duration(milliseconds: 500);
+  static const _switched = {'switch', 'input_boolean', 'light', 'fan'};
+  static const _resting = {'off', 'closed', 'locked', 'not_home', 'idle', 'standby', 'unknown', 'unavailable'};
+
+  String get entity => config.str('entity') ?? '';
+
+  void _toggle() {
+    final s = env.states.get(entity), domain = entity.split('.').first;
+    if (s == null || s.state == 'unavailable' || !_switched.contains(domain)) return;
+    env.conn.callService(domain, s.isOn ? 'turn_off' : 'turn_on', {'entity_id': entity});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = L.of(context), c = config;
+    void details() => showControlSheetBuilder(
+      context,
+      (_) => SwitchSheet(config: c, env: env),
+    );
+    final hold = c['hold_action'];
+    return ValueListenableBuilder<HaState?>(
+      valueListenable: env.states.listen(entity),
+      builder: (_, s, _) {
+        final broken = s == null || s.state == 'unavailable';
+        final n = s?.numeric;
+        return MushroomCard(
+          icon: mdi(c.str('icon') ?? s?.attr<String>('icon') ?? classIcon(s, entity)),
+          color: broken || _resting.contains(s.state)
+              ? null
+              : parseHex(c.str('icon_color')) ?? Mush.blue,
+          name: c.titleOr(friendlyName(s, entity)),
+          state: broken
+              ? tr.unavailable
+              : n == null
+              ? tr.state(s.state)
+              : '${fmt(n)} ${s.unit}'.trim(),
+          broken: broken,
+          vertical: c.str('layout') == 'vertical',
+          holdFor: hold is Map && hold['action'] == 'toggle' ? holdToSwitch : holdTime,
+          onTap: _action(c, 'tap_action', 'more-info', toggle: _toggle, details: details),
+          onHold: _action(c, 'hold_action', 'more-info', toggle: _toggle, details: details),
         );
       },
     );
@@ -471,7 +532,7 @@ class _MushroomClimateState extends State<MushroomClimate> {
             child: Center(
               child: Text(
                 t == null ? '—' : t.toStringAsFixed(1),
-                style: const TextStyle(
+                style: TextStyle(
                   color: Ns.text,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,

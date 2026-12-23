@@ -149,12 +149,12 @@ class _WeatherCardState extends State<WeatherCard>
     return Container(
       padding: const EdgeInsets.fromLTRB(2, 8, 2, 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .06),
+        color: Ns.over(.06),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(color: Ns.muted, fontSize: 12)),
+          Text(label, style: TextStyle(color: Ns.muted, fontSize: 12)),
           const SizedBox(height: 2),
           Icon(
             mdi(weatherIcons[m['condition']] ?? 'mdi:weather-cloudy'),
@@ -167,7 +167,7 @@ class _WeatherCardState extends State<WeatherCard>
               children: [
                 TextSpan(
                   text: fmt(hi, 0),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Ns.text,
                     fontWeight: FontWeight.w700,
                   ),

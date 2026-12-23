@@ -4,13 +4,13 @@ import 'package:flutter/services.dart';
 import 'hold.dart';
 import 'theme.dart';
 
-/// Mushroom's look: a bordered dark card, a round tinted icon with the name
+/// Mushroom's look: a bordered card, a round tinted icon with the name
 /// and the state beside it, and grey rounded controls. Its measures, a little
 /// larger where a finger or an eye across the room needs it.
 abstract final class Mush {
-  static const border = Color(0x1FE1E1E1);
-  static const control = Color(0x0DE1E1E1);
-  static const disabled = Color(0xFF6F6F6F);
+  static Color get border => Ns.light ? const Color(0xFFE0E0E0) : const Color(0x1FE1E1E1);
+  static Color get control => Ns.light ? const Color(0x0D000000) : const Color(0x0DE1E1E1);
+  static Color get disabled => Ns.light ? const Color(0xFFBDBDBD) : const Color(0xFF6F6F6F);
   static const blue = Color(0xFF2196F3);
   static const green = Color(0xFF4CAF50);
   static const orange = Color(0xFFFF9800);
@@ -39,6 +39,7 @@ class MushroomCard extends StatelessWidget {
     this.controls,
     this.onTap,
     this.onHold,
+    this.holdFor = holdTime,
   });
 
   final IconData icon;
@@ -55,6 +56,7 @@ class MushroomCard extends StatelessWidget {
   /// then sits in the middle.
   final Widget? controls;
   final VoidCallback? onTap, onHold;
+  final Duration holdFor;
 
   @override
   Widget build(BuildContext context) => Opacity(
@@ -72,6 +74,7 @@ class MushroomCard extends StatelessWidget {
           // a button is never also a tap or a hold on the card.
           Positioned.fill(
             child: Hold(
+              time: holdFor,
               onHold: broken || onHold == null
                   ? null
                   : () {
@@ -226,13 +229,13 @@ class MushroomCard extends StatelessWidget {
       ],
     );
 
-  static const _nameStyle = TextStyle(
+  static TextStyle get _nameStyle => TextStyle(
     color: Ns.text,
     fontSize: 16,
     height: 1.3,
     fontWeight: FontWeight.w700,
   );
-  static const _stateStyle = TextStyle(
+  static TextStyle get _stateStyle => TextStyle(
     color: Ns.muted,
     fontSize: 13,
     height: 1.3,

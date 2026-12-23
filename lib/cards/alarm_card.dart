@@ -199,7 +199,7 @@ class _AlarmCardState extends State<AlarmCard> {
                                   : c.titleOr(friendlyName(s, _id)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Ns.muted, fontSize: 14, fontWeight: FontWeight.w500),
+                              style: TextStyle(color: Ns.muted, fontSize: 14, fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),

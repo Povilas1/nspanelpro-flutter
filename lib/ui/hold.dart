@@ -6,11 +6,12 @@ import 'package:flutter/widgets.dart';
 /// a wall panel is around 100 ms, well clear of it.
 const holdTime = Duration(milliseconds: 350);
 
-/// A long press after [holdTime]. Goes around the [GestureDetector] with the
+/// A long press after [time]. Goes around the [GestureDetector] with the
 /// card's other gestures; they settle it between them as if they were one.
 class Hold extends StatelessWidget {
-  const Hold({super.key, required this.onHold, required this.child});
+  const Hold({super.key, required this.onHold, this.time = holdTime, required this.child});
   final VoidCallback? onHold;
+  final Duration time;
   final Widget child;
 
   @override
@@ -20,7 +21,7 @@ class Hold extends StatelessWidget {
       if (onHold != null)
         LongPressGestureRecognizer:
             GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-              () => LongPressGestureRecognizer(duration: holdTime),
+              () => LongPressGestureRecognizer(duration: time),
               (r) => r.onLongPress = onHold,
             ),
     },

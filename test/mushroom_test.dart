@@ -528,6 +528,107 @@ void main() {
     expect(tester.getSize(cardOf('one')).height, greaterThan(tester.getSize(cardOf('two')).height));
   });
 
+  group('an entrance: gates in a grid inside a grid', () {
+    Map<String, dynamic> gate(String e, {String? tap, String? hold}) => {
+      'type': 'custom:mushroom-entity-card',
+      'entity': 'switch.$e',
+      'name': e,
+      'icon': 'mdi:gate',
+      'layout': 'vertical',
+      'tap_action': ?(tap == null ? null : {'action': tap}),
+      'hold_action': ?(hold == null ? null : {'action': hold}),
+    };
+    Map<String, dynamic> row(String columns, List<Map<String, dynamic>> cards) => {
+      'type': 'custom:layout-card',
+      'layout_type': 'grid',
+      'layout': {'grid-template-columns': columns, 'height': '100%;'},
+      'cards': cards,
+    };
+    final entrance = {
+      'type': 'custom:layout-card',
+      'layout_type': 'custom:grid-layout',
+      'layout': {'grid-template-rows': '190px 190px 190px'},
+      'cards': [
+        row('1fr 1fr', [light('one', ''), light('two', '')]),
+        row('1fr 1fr', [light('three', ''), light('four', '')]),
+        row('1fr 1fr 1fr', [
+          gate('wicket', tap: 'toggle'),
+          gate('drive', tap: 'more-info'),
+          gate('garage', tap: 'more-info', hold: 'toggle'),
+        ]),
+      ],
+    };
+    final gates = {
+      for (final g in ['wicket', 'drive', 'garage']) 'switch.$g': st('switch.$g', 'off', {}),
+    };
+
+    testWidgets('everything has its place', (tester) async {
+      await mount(tester, card: entrance, screen: const Size(500, 889), change: gates);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      final one = tester.getRect(cardOf('one')), two = tester.getRect(cardOf('two'));
+      final garage = tester.getRect(cardOf('garage')), wicket = tester.getRect(cardOf('wicket'));
+      expect(two.left, greaterThan(one.right));
+      expect(two.top, one.top);
+      expect(one.size, two.size);
+      expect(garage.bottomRight, within(distance: .1, from: const Offset(488, 877)));
+      expect(wicket.left, 12);
+      expect(inCard('drive', find.text('Off')), findsOneWidget);
+    });
+
+    testWidgets('a tap switches only where the card says so', (tester) async {
+      final fake = await mount(tester, card: entrance, screen: const Size(500, 889), change: gates);
+      await tester.tap(find.text('garage'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, isEmpty);
+      expect(find.byType(ControlSheet), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('drive'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, isEmpty);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('wicket'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['switch.turn_on {"entity_id":"switch.wicket"}']);
+    });
+
+    testWidgets('a hold that opens a gate takes half a second', (tester) async {
+      final fake = await mount(tester, card: entrance, screen: const Size(500, 889), change: gates);
+      Future<void> press(int ms) async {
+        final g = await tester.startGesture(tester.getCenter(find.text('garage')));
+        await tester.pump(Duration(milliseconds: ms));
+        await g.up();
+        await tester.pumpAndSettle();
+      }
+
+      await press(420);
+      expect(fake.calls, isEmpty);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await press(520);
+      expect(fake.calls, ['switch.turn_on {"entity_id":"switch.garage"}']);
+    });
+  });
+
+  testWidgets('the light theme', (tester) async {
+    Ns.light = true;
+    addTearDown(() => Ns.light = false);
+    await mount(tester);
+    expect(tester.takeException(), isNull);
+    final name = tester.widget<Text>(find.text('one')).style!.color!;
+    final box = tester.widget<DecoratedBox>(
+      inCard('one', find.byType(DecoratedBox)).first,
+    ).decoration as BoxDecoration;
+    expect(box.color, const Color(0xFFFFFFFF));
+    expect(name.computeLuminance(), lessThan(.05));
+    await tester.tap(find.text('Blinds'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ControlSheet), findsOneWidget);
+  });
+
   group('a square grid', () {
     Map<String, dynamic> bath(int n) => {
       'type': 'grid',

@@ -120,7 +120,7 @@ class StatusCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       config.str('all_clear') ?? t.allClear,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Ns.muted,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,

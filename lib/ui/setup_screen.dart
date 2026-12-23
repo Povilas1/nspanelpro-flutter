@@ -72,6 +72,7 @@ class _SetupScreenState extends State<SetupScreen> {
       language: widget.initial?.language ?? '',
       haLanguage: widget.initial?.haLanguage ?? '',
       popupTimeout: widget.initial?.popupTimeout ?? 30,
+      lightTheme: widget.initial?.lightTheme ?? false,
     );
     s.save();
     widget.onSaved(s);
@@ -96,7 +97,7 @@ class _SetupScreenState extends State<SetupScreen> {
           children: [
             Text(
               t.setupTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Ns.text,
                 fontSize: 21,
                 fontWeight: FontWeight.w700,
@@ -105,12 +106,12 @@ class _SetupScreenState extends State<SetupScreen> {
             const SizedBox(height: 8),
             Text(
               t.setupIntro,
-              style: const TextStyle(color: Ns.muted, fontSize: 14, height: 1.45),
+              style: TextStyle(color: Ns.muted, fontSize: 14, height: 1.45),
             ),
             const SizedBox(height: 16),
             Text(
               t.setupUrl,
-              style: const TextStyle(color: Ns.muted, fontSize: 13),
+              style: TextStyle(color: Ns.muted, fontSize: 13),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -123,7 +124,7 @@ class _SetupScreenState extends State<SetupScreen> {
               widget.initial == null
                   ? t.setupToken
                   : t.setupNewToken,
-              style: const TextStyle(color: Ns.muted, fontSize: 13),
+              style: TextStyle(color: Ns.muted, fontSize: 13),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -135,7 +136,7 @@ class _SetupScreenState extends State<SetupScreen> {
             const SizedBox(height: 12),
             Text(
               t.setupDashboard,
-              style: const TextStyle(color: Ns.muted, fontSize: 13),
+              style: TextStyle(color: Ns.muted, fontSize: 13),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -145,7 +146,7 @@ class _SetupScreenState extends State<SetupScreen> {
             const SizedBox(height: 12),
             Text(
               t.setupTextSize(Settings.minTextSize, Settings.maxTextSize),
-              style: const TextStyle(color: Ns.muted, fontSize: 13),
+              style: TextStyle(color: Ns.muted, fontSize: 13),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -167,7 +168,7 @@ class _SetupScreenState extends State<SetupScreen> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: Ns.amber,
-                  foregroundColor: Ns.ground,
+                  foregroundColor: Ns.on(Ns.amber),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

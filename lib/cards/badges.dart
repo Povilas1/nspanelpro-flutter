@@ -102,7 +102,7 @@ class _Badge extends StatelessWidget {
                     text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Ns.text,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

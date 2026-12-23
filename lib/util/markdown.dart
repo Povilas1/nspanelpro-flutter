@@ -128,7 +128,7 @@ List<InlineSpan> inlineSpans(String text, TextStyle base) {
           text: m.group(4),
           style: TextStyle(
               fontFamily: 'monospace',
-              backgroundColor: Colors.white.withValues(alpha: .10))));
+              backgroundColor: Ns.over(.10))));
     } else {
       spans.add(TextSpan(
           children: inlineSpans(italic!, base),
@@ -143,12 +143,13 @@ List<InlineSpan> inlineSpans(String text, TextStyle base) {
 /// Parsed blocks as a column. [accent] colours the headings; [center] centres
 /// every block, for a card that shows one big line.
 class MarkdownView extends StatelessWidget {
-  const MarkdownView(this.blocks, {super.key, this.accent = Ns.text, this.center = false});
+  MarkdownView(this.blocks, {super.key, Color? accent, this.center = false})
+    : accent = accent ?? Ns.text;
   final List<MdBlock> blocks;
   final Color accent;
   final bool center;
 
-  static const body = TextStyle(
+  static TextStyle get body => TextStyle(
       color: Ns.text, fontSize: 18, height: 1.35, fontWeight: FontWeight.w500, shadows: Ns.shadow);
 
   TextStyle _headingStyle(int level) => body.copyWith(
@@ -185,7 +186,7 @@ class MarkdownView extends StatelessWidget {
               Flexible(child: _text(text, body)),
             ],
           ),
-        MdRule() => Container(height: 1, color: Colors.white.withValues(alpha: .18)),
+        MdRule() => Container(height: 1, color: Ns.over(.18)),
       });
     }
     return Column(

@@ -83,7 +83,7 @@ class _ClockCardState extends State<ClockCard> {
                       text: ' $suffix',
                       style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: Ns.text.withValues(alpha: .55))),
               ]),
-              style: const TextStyle(
+              style: TextStyle(
                   color: Ns.text,
                   fontSize: 88,
                   fontWeight: FontWeight.w700,
@@ -94,7 +94,7 @@ class _ClockCardState extends State<ClockCard> {
             if (c.boolOr('show_date', true)) ...[
               const SizedBox(height: 10),
               Text(L.of(context).longDate(_now),
-                  style: const TextStyle(color: Ns.muted, fontSize: 20, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: Ns.muted, fontSize: 20, fontWeight: FontWeight.w600)),
             ],
             if (line.isNotEmpty) ...[
               const SizedBox(height: 8),

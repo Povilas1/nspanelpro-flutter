@@ -54,7 +54,7 @@ class SensorsCard extends StatelessWidget {
     final cell = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .06),
+        color: Ns.over(.06),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -70,7 +70,7 @@ class SensorsCard extends StatelessWidget {
           Text(item.str('name') ?? friendlyName(s, id),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Ns.muted, fontSize: 13)),
+              style: TextStyle(color: Ns.muted, fontSize: 13)),
         ],
       ),
     );

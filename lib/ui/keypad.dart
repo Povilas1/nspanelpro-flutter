@@ -124,7 +124,7 @@ class _KeypadState extends State<_Keypad> {
                         Text(widget.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Ns.text, fontSize: 22, fontWeight: FontWeight.w700)),
+                            style: TextStyle(color: Ns.text, fontSize: 22, fontWeight: FontWeight.w700)),
                         Text(_wrong ? L.of(context).wrongCode : widget.hint ?? L.of(context).enterCode,
                             style: TextStyle(
                                 color: _wrong ? Ns.danger : Ns.muted, fontSize: 15, fontWeight: FontWeight.w500)),
@@ -142,10 +142,10 @@ class _KeypadState extends State<_Keypad> {
                   obscureText: true,
                   onChanged: (_) => setState(() => _wrong = false),
                   onSubmitted: (_) => _submit(),
-                  style: const TextStyle(color: Ns.text, fontSize: 22, letterSpacing: 4),
+                  style: TextStyle(color: Ns.text, fontSize: 22, letterSpacing: 4),
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: .08),
+                    fillColor: Ns.over(.08),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                   ),
                 )
@@ -164,7 +164,7 @@ class _KeypadState extends State<_Keypad> {
                             shape: BoxShape.circle,
                             color: i < _code.length
                                 ? (_wrong ? Ns.danger : widget.accent)
-                                : Colors.white.withValues(alpha: .18),
+                                : Ns.over(.18),
                           ),
                         ),
                     ],
@@ -241,7 +241,7 @@ class _Key extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: muted ? .06 : .10),
+            color: Ns.over(muted ? .06 : .10),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Text(label,

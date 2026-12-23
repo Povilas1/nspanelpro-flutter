@@ -42,6 +42,12 @@ class _NsPanelAppState extends State<NsPanelApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    Ns.light = _settings?.lightTheme ?? false;
+  }
+
+  @override
   void dispose() {
     _strings.dispose();
     super.dispose();
@@ -71,6 +77,7 @@ class _NsPanelAppState extends State<NsPanelApp> {
               message: _message,
               onSaved: (s) => setState(() {
                 _settings = s;
+                Ns.light = s.lightTheme;
                 _setup = false;
                 _message = null;
                 _strings.value = Strings.of(s.lang);

@@ -49,12 +49,14 @@ void main() {
           language: 'nl',
           haLanguage: 'de',
           popupTimeout: 0,
+          lightTheme: true,
         )
         ..save()
         ..cacheConfig('{"views":[]}');
       final s = Settings.load()!;
       expect((s.url, s.token, s.dashboard, s.textSize), ('http://ha:8123', 't', 'panel', 110));
       expect((s.language, s.haLanguage, s.popupTimeout), ('nl', 'de', 0));
+      expect(s.lightTheme, isTrue);
       expect(s.cachedConfig, '{"views":[]}');
     });
 

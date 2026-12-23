@@ -120,7 +120,7 @@ class _PanelPagerState extends State<PanelPager> {
                         shape: BoxShape.circle,
                         color: i == _index
                             ? Ns.text
-                            : Colors.white.withValues(alpha: .22),
+                            : Ns.over(.22),
                       ),
                     ),
                 ],

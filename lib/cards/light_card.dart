@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 
@@ -34,6 +36,38 @@ class _LightCardState extends State<LightCard> with EchoMixin {
   LightCapabilities get capabilities => controls.capabilities;
   List<CardConfig> get presets => controls.presets(tr);
 
+  /// What a tap asked for, shown at once instead of after the round trip to
+  /// the lamp (150 ms and more on the panel). HA's answer clears it, and so
+  /// do [echoMs] without one: then the lamp did not follow.
+  bool? _asked;
+  Timer? _askedTimer;
+
+  /// The level the light had when it was last on, to fill the card to.
+  double _lastLevel = 1;
+
+  void _toggle() {
+    final s = current;
+    if (s == null || !capabilities.available) return;
+    _askedTimer?.cancel();
+    _askedTimer = Timer(Duration(milliseconds: echoMs), () {
+      if (mounted) setState(() => _asked = null);
+    });
+    setState(() => _asked = !(_asked ?? s.isOn));
+    controls.call('toggle');
+  }
+
+  @override
+  void didUpdateWidget(LightCard old) {
+    super.didUpdateWidget(old);
+    if (old.config['entity'] != c['entity']) _asked = null;
+  }
+
+  @override
+  void dispose() {
+    _askedTimer?.cancel();
+    super.dispose();
+  }
+
   void _applyPreset(CardConfig p) {
     if (!capabilities.allowsPreset(current, p)) return;
     controls.applyPreset(p);
@@ -67,8 +101,11 @@ class _LightCardState extends State<LightCard> with EchoMixin {
       builder: (context, s, _) {
         final caps = LightCapabilities(s);
         final broken = !caps.available;
-        final on = s?.isOn ?? false;
-        final v = display(controls.entityValue(s));
+        final real = s?.isOn ?? false;
+        if (_asked == real) _asked = null;
+        final on = _asked ?? real;
+        if (real) _lastLevel = controls.entityValue(s);
+        final v = display(on && !real ? _lastLevel : controls.entityValue(s));
         final pct = (v * 100).round();
         final showPresets =
             c.boolOr('show_presets', true) && presets.isNotEmpty;
@@ -107,9 +144,9 @@ class _LightCardState extends State<LightCard> with EchoMixin {
               : const [],
           onTap: c.boolOr('swap_press_actions', false)
               ? _details
-              : () => controls.call('toggle'),
+              : _toggle,
           onLongPress: c.boolOr('swap_press_actions', false)
-              ? () => controls.call('toggle')
+              ? _toggle
               : _details,
           onDragValue: !caps.brightness
               ? null

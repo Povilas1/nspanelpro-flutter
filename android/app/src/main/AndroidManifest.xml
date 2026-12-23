@@ -34,7 +34,7 @@
                adb shell cmd package set-home-activity nl.mennovanhout.nspanel/nl.mennovanhout.nspanel_app.Home -->
         <activity-alias
             android:name=".Home"
-            android:targetActivity=".MainActivity"
+            android:targetActivity="nl.mennovanhout.nspanel_app.MainActivity"
             android:enabled="false"
             android:exported="true">
             <intent-filter>

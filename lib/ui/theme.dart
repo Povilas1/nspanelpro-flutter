@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// The same tokens as BASE_CSS in the web bundle, so the two renderers agree.
+/// Home Assistant's own dark theme, so the panel and the dashboard it draws
+/// look like one thing. [ground] is also in drawable*/launch_background.xml.
 class Ns {
-  static const ground = Color(0xFF0B0D10);
-  static const surface = Color(0xFF16191F);
-  static const surface2 = Color(0xFF1E232B);
-  static const text = Color(0xFFF2F4F7);
-  static const muted = Color(0xFF98A1B0);
+  static const ground = Color(0xFF111111);
+  static const surface = Color(0xFF1C1C1C);
+  static const surface2 = Color(0xFF282828);
+  static const text = Color(0xFFE1E1E1);
+  static const muted = Color(0xFF9B9B9B);
   static const amber = Color(0xFFFFB74A);
   static const sky = Color(0xFF7CC4FF);
   static const ember = Color(0xFFFF8A65);

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 
@@ -14,6 +12,7 @@ import 'env.dart';
 import 'light_capabilities.dart';
 import 'light_controls.dart';
 import 'light_sheet.dart';
+import 'light_tap.dart';
 
 class LightCard extends StatefulWidget {
   const LightCard({super.key, required this.config, required this.env});
@@ -24,48 +23,22 @@ class LightCard extends StatefulWidget {
   State<LightCard> createState() => _LightCardState();
 }
 
-class _LightCardState extends State<LightCard> with EchoMixin {
+class _LightCardState extends State<LightCard> with EchoMixin, LightTap {
   Strings get tr => L.of(context);
 
   CardConfig get c => widget.config;
   String get entity => c.str('entity') ?? '';
-  int get echoMs => c.intOr('echo_ms', 1500);
 
+  @override
   LightControls get controls => LightControls(c, widget.env);
   HaState? get current => controls.current;
   LightCapabilities get capabilities => controls.capabilities;
   List<CardConfig> get presets => controls.presets(tr);
 
-  /// What a tap asked for, shown at once instead of after the round trip to
-  /// the lamp (150 ms and more on the panel). HA's answer clears it, and so
-  /// do [echoMs] without one: then the lamp did not follow.
-  bool? _asked;
-  Timer? _askedTimer;
-
-  /// The level the light had when it was last on, to fill the card to.
-  double _lastLevel = 1;
-
-  void _toggle() {
-    final s = current;
-    if (s == null || !capabilities.available) return;
-    _askedTimer?.cancel();
-    _askedTimer = Timer(Duration(milliseconds: echoMs), () {
-      if (mounted) setState(() => _asked = null);
-    });
-    setState(() => _asked = !(_asked ?? s.isOn));
-    controls.call('toggle');
-  }
-
   @override
   void didUpdateWidget(LightCard old) {
     super.didUpdateWidget(old);
-    if (old.config['entity'] != c['entity']) _asked = null;
-  }
-
-  @override
-  void dispose() {
-    _askedTimer?.cancel();
-    super.dispose();
+    if (old.config['entity'] != c['entity']) forgetTap();
   }
 
   void _applyPreset(CardConfig p) {
@@ -101,11 +74,7 @@ class _LightCardState extends State<LightCard> with EchoMixin {
       builder: (context, s, _) {
         final caps = LightCapabilities(s);
         final broken = !caps.available;
-        final real = s?.isOn ?? false;
-        if (_asked == real) _asked = null;
-        final on = _asked ?? real;
-        if (real) _lastLevel = controls.entityValue(s);
-        final v = display(on && !real ? _lastLevel : controls.entityValue(s));
+        final (:on, level: v) = shownLight(s);
         final pct = (v * 100).round();
         final showPresets =
             c.boolOr('show_presets', true) && presets.isNotEmpty;
@@ -144,9 +113,9 @@ class _LightCardState extends State<LightCard> with EchoMixin {
               : const [],
           onTap: c.boolOr('swap_press_actions', false)
               ? _details
-              : _toggle,
+              : toggleLight,
           onLongPress: c.boolOr('swap_press_actions', false)
-              ? _toggle
+              ? toggleLight
               : _details,
           onDragValue: !caps.brightness
               ? null

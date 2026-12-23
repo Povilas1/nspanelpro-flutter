@@ -141,6 +141,10 @@ class Strings {
   String get lightMid => _t('Mid', 'Half', 'Mittel');
   String get lightFull => _t('Full', 'Vol', 'Voll');
 
+  String get lightWarm => _t('Warm', 'Warm', 'Warm');
+  String get lightNeutral => _t('Neutral', 'Neutraal', 'Neutral');
+  String get lightCool => _t('Cool', 'Koel', 'Kühl');
+
   // ---- cover ---------------------------------------------------------------
 
   String get coverOpening => _t('Opening', 'Gaat open', 'Öffnet');
@@ -154,6 +158,9 @@ class Strings {
   String get coverPresetHalf => _t('Half', 'Half', 'Halb');
   String get coverPresetShut => _t('Shut', 'Dicht', 'Zu');
 
+  String get coverTilt => _t('Tilt', 'Kantelen', 'Neigung');
+  String get coverPosition => _t('Position', 'Positie', 'Position');
+
   // ---- climate -------------------------------------------------------------
 
   String? hvacMode(String mode) => switch (mode) {
@@ -165,6 +172,10 @@ class Strings {
     'fan_only' => _t('Fan', 'Ventilator', 'Lüfter'),
     _ => null,
   };
+
+  /// The fan's speed, on the button that steps through them.
+  String climateFan(String mode) =>
+      '${_t('Fan', 'Ventilator', 'Lüfter')}: ${state(mode)}';
 
   /// What the thermostat is doing right now (`hvac_action`).
   String hvacAction(String action) => switch (action) {

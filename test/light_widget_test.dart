@@ -70,7 +70,7 @@ void main() {
     fake.states.remove('light.test'); // HA takes the call, the lamp is silent
     await tester.tap(find.text('Test light'));
     await tester.pump();
-    expect(fake.calls, ['light.toggle {"entity_id":"light.test"}']);
+    expect(fake.calls, ['light.turn_off {"entity_id":"light.test"}']);
     expect(states.get('light.test')!.isOn, isTrue);
     expect(find.text('Off'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1600));
@@ -137,7 +137,7 @@ void main() {
     expect(fake.calls, isEmpty);
     await tester.tap(find.text('Test light'));
     await tester.pump();
-    expect(fake.calls, ['light.toggle {"entity_id":"light.test"}']);
+    expect(fake.calls, ['light.turn_off {"entity_id":"light.test"}']);
   });
 
   testWidgets('dialog follows external updates and disables stale actions', (

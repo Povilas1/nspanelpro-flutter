@@ -170,7 +170,11 @@ class _DashboardState extends State<Dashboard> {
 
   // a card whose `visibility` (or conditional card's `conditions`) does not
   // hold is left out, and the page closes up around it
-  Widget _page(PanelPage p) => VisibleCards(
+  Widget _page(PanelPage p) => p.cards.length == 1 && fillsPage(p.cards.first)
+      ? buildCard(p.cards.first, _env)
+      : _column(p);
+
+  Widget _column(PanelPage p) => VisibleCards(
     cards: p.cards,
     env: _env,
     builder: (_, shown) => Column(
@@ -245,7 +249,10 @@ class _DashboardState extends State<Dashboard> {
               ),
         );
       }
-      final cfg = await _conn.fetchLovelace(path);
+      final cfg = onlyView(
+        await _conn.fetchLovelace(path),
+        widget.settings.dashboardView,
+      );
       if (!mounted) return;
       final raw = jsonEncode(cfg);
       final changed = raw != _shownConfig;

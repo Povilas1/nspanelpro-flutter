@@ -10,9 +10,11 @@ import 'climate_card.dart';
 import 'clock_card.dart';
 import 'cover_card.dart';
 import 'env.dart';
+import 'grid_layout.dart';
 import 'light_card.dart';
 import 'markdown_card.dart';
 import 'media_card.dart';
+import 'mushroom.dart';
 import 'sensor_card.dart';
 import 'sensors_card.dart';
 import 'visible.dart';
@@ -21,6 +23,9 @@ import 'weather_card.dart';
 import 'weather_pro_card.dart';
 import '../util/weather.dart';
 
+/// A card that lays itself out over the whole page when it is alone on it.
+bool fillsPage(CardConfig c) => cardType(c) == 'layout-card' && c['visibility'] == null;
+
 /// `custom:nspanel-*` -> a widget. Anything else says so rather than
 /// vanishing, so a dashboard that mixes in an unsupported card still shows
 /// where it was.
@@ -28,6 +33,14 @@ Widget buildCard(CardConfig c, PanelEnv env) {
   switch (cardType(c)) {
     case 'nspanel-light-card':
       return LightCard(config: c, env: env);
+    case 'mushroom-light-card':
+      return MushroomLight(config: c, env: env);
+    case 'mushroom-climate-card':
+      return MushroomClimate(config: c, env: env);
+    case 'mushroom-cover-card':
+      return MushroomCover(config: c, env: env);
+    case 'layout-card':
+      return GridLayoutCard(config: c, env: env);
     case 'nspanel-cover-card':
       return CoverCard(config: c, env: env);
     case 'nspanel-climate-card':

@@ -2,6 +2,6 @@
 <!-- Ns.ground, so the panel does not flash white while Flutter starts -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="#0B0D10" />
+        <color android:color="#111111" />
     </item>
 </layer-list>

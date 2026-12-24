@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config/dashboard.dart';
 import '../l10n/strings.dart';
 import '../ha/states.dart';
+import '../ui/graph.dart';
 import '../ui/mushroom.dart';
+import '../ui/sheet.dart';
 import '../ui/theme.dart';
 import '../util/fmt.dart';
 import '../util/icons.dart';
@@ -11,8 +14,9 @@ import 'env.dart';
 import 'visible.dart';
 
 /// The badges above a view, as Home Assistant's own `entity` badge shows
-/// them: an icon, the state, and the name when asked for. They only tell; a
-/// tap does nothing, since there is no more-info dialog to open here.
+/// them: an icon, the state, and the name when asked for. A tap on a number
+/// opens its graph, for Home Assistant's more-info; on any other it does
+/// nothing.
 class BadgeRow extends StatelessWidget {
   const BadgeRow({super.key, required this.badges, required this.env});
   final List<CardConfig> badges;
@@ -72,12 +76,12 @@ class _Badge extends StatelessWidget {
             : n == null
             ? L.of(context).state(s.state)
             // as Home Assistant writes them: 23.3 °C, but 45%
-            : '${fmt(n)}${unit.isEmpty || unit == '%' ? '' : ' '}$unit';
+            : withUnit(fmt(n), unit);
         final text = [
           if (config.boolOr('show_name', false)) config.titleOr(friendlyName(s, id)),
           if (config.boolOr('show_state', true)) state,
         ].join('  ');
-        return Container(
+        final badge = Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
@@ -110,6 +114,24 @@ class _Badge extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        );
+        final tap = config['tap_action'];
+        // one that is away for the moment still has its past
+        final number = n != null || (s != null && s.isBroken && unit.isNotEmpty);
+        if (!number || (tap is Map && tap['action'] != 'more-info')) return badge;
+        return Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              showControlSheetBuilder(
+                context,
+                (_) => GraphPage(entity: id, title: config.titleOr(friendlyName(s, id)), env: env),
+              );
+            },
+            child: badge,
           ),
         );
       },

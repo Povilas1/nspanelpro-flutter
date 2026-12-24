@@ -234,6 +234,10 @@ class Strings {
   String get ok => _t('OK', 'OK', 'OK');
   String get allClear => _t('All clear', 'Alles in orde', 'Alles in Ordnung');
 
+  // ---- graph ---------------------------------------------------------------
+
+  String get noHistory => _t('No history', 'Geen geschiedenis', 'Kein Verlauf', 'Istorijos nėra');
+
   // ---- calendar ------------------------------------------------------------
 
   String get calToday => _t('Today', 'Vandaag', 'Heute', 'Šiandien');

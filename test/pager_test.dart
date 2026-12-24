@@ -53,4 +53,39 @@ void main() {
     expect(shown.last, 2);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a touch on the rim of the glass presses the card beside it', (t) async {
+    t.view.physicalSize = const Size(480, 480);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final pressed = <String>[];
+    Widget card(String name) => Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => pressed.add(name),
+        child: SizedBox.expand(child: Text(name)),
+      ),
+    );
+    Widget row(String a, String b) => Expanded(
+      child: Row(children: [card(a), const SizedBox(width: 12), card(b)]),
+    );
+    final page = Column(children: [row('a', 'b'), const SizedBox(height: 12), row('c', 'd')]);
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: PanelPager(pages: [page]))));
+    for (final at in const [Offset(1, 100), Offset(478, 100), Offset(100, 479), Offset(479, 479), Offset(300, 0)]) {
+      await t.tapAt(at);
+    }
+    expect(pressed, ['a', 'b', 'c', 'd', 'b']);
+    pressed.clear();
+    // between two cards is still neither of them
+    await t.tapAt(const Offset(240, 479));
+    await t.tapAt(const Offset(1, 240));
+    expect(pressed, isEmpty);
+
+    // the dots are no card
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: PanelPager(key: UniqueKey(), pages: [page, page]))));
+    await t.tapAt(const Offset(100, 475));
+    expect(pressed, isEmpty);
+    await t.tapAt(const Offset(1, 100));
+    expect(pressed, ['a']);
+  });
 }

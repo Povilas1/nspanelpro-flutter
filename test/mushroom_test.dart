@@ -375,6 +375,9 @@ void main() {
     await tester.pumpAndSettle();
     // inside what this lamp can do
     expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":3000}']);
+    expect(find.byType(ControlSheet), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
     await tester.longPress(find.text('one'));
     await tester.pumpAndSettle();
     expect(find.text('Warm'), findsNothing);
@@ -397,12 +400,12 @@ void main() {
       await tester.tap(find.text(name));
       await tester.pumpAndSettle();
       expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":$k}']);
-      // a preset closes the page when the sheet is set to
-      if (find.byType(ControlSheet).evaluate().isEmpty) {
-        await tester.longPress(find.text('three'));
-        await tester.pumpAndSettle();
-      }
+      // to try the next one
+      expect(find.byType(ControlSheet), findsOneWidget);
     }
+    await tester.tap(find.text('Turn off'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ControlSheet), findsNothing);
   });
 
   testWidgets('a white light gets a temperature bar: one command when the finger lifts', (tester) async {

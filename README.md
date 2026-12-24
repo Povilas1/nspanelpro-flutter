@@ -3,7 +3,7 @@
 > **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
 > (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
 > Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
-> control, start on boot. Added: the Mushroom light, climate, cover, entity, template and vacuum cards (`layout: vertical` included), the vacuum with [a page](#the-vacuum-page) of its map and rooms, a light theme, the layout-card grid, and an idle screen (below).
+> control, start on boot. Added: the Mushroom light, climate, cover, entity, template and vacuum cards (`layout: vertical` included), the vacuum with [a page](#the-vacuum-page) of its map and rooms, a light theme, the layout-card grid, an idle screen, and [graphs behind the badges](#badges-and-their-graphs) (below).
 > The text below is the original's and still describes the parts that were taken out.
 
 ### The idle screen
@@ -34,6 +34,25 @@ something is lit by those lights: the windows of a house, lanterns, candles. The
 `"behind_cards": true` carries the same picture on behind the dashboard, out of focus and toned down.
 The cards then let a little of it through. It is one small still image, drawn anew when the picture,
 the daylight, the weather or, in a Christmas picture, one of its lights changes.
+
+### Badges and their graphs
+
+A view's `entity` badges show above its cards. A tap on one with a number opens the sensor's last 6 hours,
+24 hours, 3 or 7 days over the whole screen, with the highest and lowest and when that was. The numbers are
+Home Assistant's statistics, or its recorded history for a sensor without any, and are asked for only when
+the page opens. The title is the badge's `name`, which `show_name: false` keeps off the badge itself.
+`tap_action: {action: none}` turns the graph off.
+
+### On the rim of the glass
+
+The cards stop short of the edge of the screen. A touch there presses the card beside it, on the
+dashboard, on the pages over it and on the idle screen's lights.
+
+### Thanks
+
+The vacuum page and the colour temperature bar follow [vstonkus](https://github.com/vstonkus/nspanelpro-flutter),
+the graphs [perfrankling](https://github.com/perfrankling/nspanelpro-flutter), and the touches on the rim
+[carlreader](https://github.com/carlreader/nspanelpro-flutter), all under the MIT licence.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://bunq.me/mennovanhout)
 

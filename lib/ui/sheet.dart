@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../util/color.dart';
+import 'edge_reach.dart';
 import 'theme.dart';
 
 class SheetAction {
@@ -153,6 +154,55 @@ class _AutoCloseState extends State<AutoClose> {
   );
 }
 
+/// The page itself: the ground, the title, the way out, and [child] in what is
+/// left.
+class SheetFrame extends StatelessWidget {
+  const SheetFrame({super.key, required this.title, this.state, required this.accent, required this.child});
+  final String title;
+
+  /// Under the title, in the accent.
+  final String? state;
+  final Color accent;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Ns.ground,
+    // one static gradient, painted with the page: the accent glows in from
+    // the corner the title sits in
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(-1, -1.2),
+          radius: 1.4,
+          colors: [accent.withValues(alpha: .22), accent.withValues(alpha: 0)],
+        ),
+      ),
+      child: SafeArea(
+        child: EdgeReach(
+          reach: const EdgeInsets.fromLTRB(22, 12, 14, 20),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 12, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(
+                  title: title,
+                  state: state,
+                  accent: accent,
+                  onClose: () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(height: 14),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class ControlSheet extends StatefulWidget {
   const ControlSheet({
     super.key,
@@ -223,8 +273,6 @@ class _SheetState extends State<ControlSheet> {
     _set(_v + delta / 100, commit: true);
   }
 
-  void _close() => Navigator.of(context).maybePop();
-
   VoidCallback? _runner(SheetAction a) => !widget.enabled || !a.enabled
       ? null
       : () {
@@ -234,43 +282,12 @@ class _SheetState extends State<ControlSheet> {
         };
 
   @override
-  Widget build(BuildContext context) {
-    final a = widget.accent;
-    return Material(
-      color: Ns.ground,
-      // one static gradient, painted with the page: the accent glows in from
-      // the corner the title sits in
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(-1, -1.2),
-            radius: 1.4,
-            colors: [a.withValues(alpha: .22), a.withValues(alpha: 0)],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 12, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Header(
-                  title: widget.title,
-                  state: widget.state,
-                  accent: a,
-                  onClose: _close,
-                ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: widget.showLevel ? _levelBody() : _toggleBody(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SheetFrame(
+    title: widget.title,
+    state: widget.state,
+    accent: widget.accent,
+    child: widget.showLevel ? _levelBody() : _toggleBody(),
+  );
 
   // ---- with a level: capsule | readout, stepper, actions -----------------
 
@@ -628,7 +645,8 @@ class _Header extends StatelessWidget {
     required this.accent,
     required this.onClose,
   });
-  final String title, state;
+  final String title;
+  final String? state;
   final Color accent;
   final VoidCallback onClose;
 
@@ -660,17 +678,19 @@ class _Header extends StatelessWidget {
                       letterSpacing: -.3,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    state,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                  if (state case final state?) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      state,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

@@ -109,6 +109,8 @@ class _LightSheetState extends State<LightSheet> with EchoMixin {
               label: p.str('name') ?? '${p['brightness_pct']}%',
               icon: mdi(p.str('icon'), MdiIcons.lightbulbOnOutline),
               enabled: caps.allowsPreset(s, p),
+              // to try another one, or set the brightness after it
+              close: false,
               run: () => _preset(p),
             ),
           SheetAction(

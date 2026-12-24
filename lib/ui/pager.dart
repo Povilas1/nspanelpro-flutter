@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'edge_reach.dart';
 import 'theme.dart';
 
 /// How HA turns the page: every [go] is heard, even for the page it asked
@@ -42,6 +43,8 @@ class PanelPager extends StatefulWidget {
 }
 
 class _PanelPagerState extends State<PanelPager> {
+  static const _reach = Ns.gap + 2;
+
   late int _index = widget.initialPage.clamp(
     0,
     widget.pages.isEmpty ? 0 : widget.pages.length - 1,
@@ -91,14 +94,18 @@ class _PanelPagerState extends State<PanelPager> {
             setState(() => _index = i);
             widget.onPage?.call(i);
           },
-          itemBuilder: (_, i) => Padding(
-            padding: EdgeInsets.fromLTRB(
-              Ns.gap,
-              Ns.gap,
-              Ns.gap,
-              many ? 26 : Ns.gap,
+          itemBuilder: (_, i) => EdgeReach(
+            // not from between the dots
+            reach: EdgeInsets.fromLTRB(_reach, _reach, _reach, many ? 0 : _reach),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                Ns.gap,
+                Ns.gap,
+                Ns.gap,
+                many ? 26 : Ns.gap,
+              ),
+              child: widget.pages[i],
             ),
-            child: widget.pages[i],
           ),
         ),
         if (many)

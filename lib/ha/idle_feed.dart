@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'clock.dart';
 import 'connection.dart';
 
 /// What the idle screen needs besides entity states: Home Assistant's clock
@@ -22,9 +23,11 @@ class IdleFeed extends ChangeNotifier {
   Duration _zone = Duration.zero;
   List<Map> _forecast = const [];
   final _unsubs = <Future<void> Function()>[];
+  final _retries = <Timer>[];
   int _users = 0;
   bool get _running => _users > 0;
   int _generation = -1;
+  static const _slowest = Duration(minutes: 10);
 
   /// The time on the wall, as the fields of a UTC [DateTime]; null until Home
   /// Assistant has said what time it is.
@@ -59,7 +62,15 @@ class IdleFeed extends ChangeNotifier {
     for (final u in _unsubs) {
       u();
     }
+    _forget();
+  }
+
+  void _forget() {
     _unsubs.clear();
+    for (final r in _retries) {
+      r.cancel();
+    }
+    _retries.clear();
   }
 
   @override
@@ -72,8 +83,8 @@ class IdleFeed extends ChangeNotifier {
   void _sync() {
     if (conn.status.value != HaStatus.online || _generation == conn.generation) return;
     _generation = conn.generation;
-    _unsubs.clear(); // the old socket took its subscriptions along
-    _follow({'type': 'render_template', 'template': '{{ now().isoformat() }}'}, _onTime);
+    _forget(); // the old socket took its subscriptions along
+    _follow({'type': 'render_template', 'template': haTimeTemplate}, _onTime);
     if (weather.isNotEmpty) {
       _follow({
         'type': 'weather/subscribe_forecast',
@@ -83,7 +94,13 @@ class IdleFeed extends ChangeNotifier {
     }
   }
 
-  Future<void> _follow(Map<String, dynamic> payload, void Function(Map) onEvent) async {
+  /// Asks again when Home Assistant refuses: one that has just started answers
+  /// before its weather entity exists.
+  Future<void> _follow(
+    Map<String, dynamic> payload,
+    void Function(Map) onEvent, [
+    Duration retry = const Duration(seconds: 10),
+  ]) async {
     final of = _generation;
     bool current() => _running && of == _generation;
     try {
@@ -97,17 +114,20 @@ class IdleFeed extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('idle screen: ${payload['type']} failed: $e');
+      if (!current() || conn.status.value != HaStatus.online) return;
+      _retries.add(
+        Timer(retry, () {
+          if (current()) _follow(payload, onEvent, retry * 2 > _slowest ? _slowest : retry * 2);
+        }),
+      );
     }
   }
 
   void _onTime(Map event) {
-    final text = event['result']?.toString() ?? '';
-    final at = DateTime.tryParse(text);
-    final zone = RegExp(r'([+-])(\d\d):(\d\d)$').firstMatch(text);
-    if (at == null || zone == null) return;
-    final skew = at.toUtc().difference(DateTime.now().toUtc());
-    final minutes = int.parse(zone[2]!) * 60 + int.parse(zone[3]!);
-    final offset = Duration(minutes: zone[1] == '-' ? -minutes : minutes);
+    final time = parseHaTime(event['result']);
+    if (time == null) return;
+    final skew = time.at.difference(DateTime.now().toUtc());
+    final offset = time.zone;
     // the usual minute: the two clocks still agree, nothing to redraw
     final old = _skew;
     if (old != null && offset == _zone && (skew - old).abs() < const Duration(seconds: 1)) return;

@@ -11,6 +11,7 @@ import '../l10n/strings.dart';
 import '../util/fmt.dart';
 import '../util/icons.dart';
 import 'backdrop.dart';
+import 'edge_reach.dart';
 import 'idle_light.dart';
 import 'theme.dart';
 
@@ -167,25 +168,28 @@ class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {},
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(20 * k, 8 * k, 20 * k, 20 * k),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (i, l) in c.lights.indexed) ...[
-                          if (i > 0) SizedBox(width: 10 * k),
-                          Expanded(
-                            child: IdleLight(
-                              key: ValueKey(l['entity']),
-                              config: l,
-                              env: widget.env,
-                              ready: _ready,
-                              scale: k,
-                              pill: christmas,
+                  child: EdgeReach(
+                    reach: EdgeInsets.fromLTRB(22 * k, 0, 22 * k, 22 * k),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(20 * k, 8 * k, 20 * k, 20 * k),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, l) in c.lights.indexed) ...[
+                            if (i > 0) SizedBox(width: 10 * k),
+                            Expanded(
+                              child: IdleLight(
+                                key: ValueKey(l['entity']),
+                                config: l,
+                                env: widget.env,
+                                ready: _ready,
+                                scale: k,
+                                pill: christmas,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),

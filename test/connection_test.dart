@@ -49,6 +49,10 @@ class FakeHa implements HaTransport {
   /// weather/subscribe_forecast: refused (an older core) while null, else
   /// this list for any weather entity, sent once on subscribing.
   List<Map<String, dynamic>>? forecast;
+
+  /// recorder/statistics_during_period and history/history_during_period:
+  /// refused while null, else these rows for any sensor.
+  List<Map<String, dynamic>>? statistics, history;
   final _out = StreamController<String>();
   final calls = <String>[];
   final sent = <Map<String, dynamic>>[];
@@ -209,6 +213,17 @@ class FakeHa implements HaTransport {
           'type': 'event',
           'event': {'type': msg['forecast_type'], 'forecast': forecast},
         });
+      case 'recorder/statistics_during_period' when statistics != null:
+        final id = (msg['statistic_ids'] as List).single as String;
+        _emit({
+          'id': msg['id'],
+          'type': 'result',
+          'success': true,
+          'result': statistics!.isEmpty ? {} : {id: statistics},
+        });
+      case 'history/history_during_period' when history != null:
+        final id = (msg['entity_ids'] as List).single as String;
+        _emit({'id': msg['id'], 'type': 'result', 'success': true, 'result': {id: history}});
       case 'render_template':
         final id = msg['id'] as int;
         final tpl = msg['template'] as String;

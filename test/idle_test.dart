@@ -226,6 +226,35 @@ void main() {
       expect(fake.renderTemplateIds, isEmpty);
       expect(feed.now, isNotNull, reason: 'the next time it is there at once');
     });
+
+    testWidgets('asks for the forecast again when Home Assistant had none yet', (tester) async {
+      final (fake, _, conn) = await connect();
+      final later = fake.forecast;
+      fake.forecast = null;
+      int asked() => fake.sent.where((m) => m['type'] == 'weather/subscribe_forecast').length;
+      final feed = IdleFeed(conn, 'weather.home')..start();
+      await tester.pump();
+      expect((asked(), feed.days.length), (1, 0));
+      await tester.pump(const Duration(seconds: 11));
+      expect(asked(), 2);
+      fake.forecast = later;
+      await tester.pump(const Duration(seconds: 21));
+      await tester.pump();
+      expect((asked(), feed.days.length), (3, 2));
+      await tester.pump(const Duration(hours: 1));
+      expect(asked(), 3, reason: 'it has it');
+      feed.stop();
+
+      fake.forecast = null;
+      feed.start();
+      await tester.pump();
+      expect(asked(), 4);
+      feed.stop();
+      await tester.pump(const Duration(hours: 1));
+      expect(asked(), 4, reason: 'nobody is looking');
+      feed.dispose();
+      await tester.pump();
+    });
   });
 
   for (final size in const [Size(480, 480), Size(500, 889)]) {
@@ -358,7 +387,7 @@ void main() {
         final first = tester.getRect(find.byType(IdleLight).first),
             second = tester.getRect(find.byType(IdleLight).last);
         await tester.tapAt(Offset((first.right + second.left) / 2, first.center.dy));
-        await tester.tapAt(Offset(first.center.dx, first.bottom + 6));
+        await tester.tapAt(Offset(first.center.dx, first.top - 5));
         await tester.pump();
         expect((calls().length, wakes), (0, 0), reason: 'a near miss');
 
@@ -371,6 +400,12 @@ void main() {
 
         await tester.tapAt(size.center(Offset.zero));
         expect((calls().length, wakes), (1, 1));
+
+        // on the rim of the glass it is the button beside it
+        await tester.tapAt(Offset(first.center.dx, size.height - 1));
+        await tester.pump(const Duration(milliseconds: 10));
+        expect((calls().length, wakes), (2, 1));
+        expect(calls().last.toString(), contains('light.a'));
         await tester.pumpWidget(const SizedBox());
         feed.dispose();
         await tester.pump(const Duration(seconds: 2));

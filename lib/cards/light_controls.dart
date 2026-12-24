@@ -29,6 +29,20 @@ class LightControls {
           {'name': t.lightFull, 'brightness_pct': 100},
         ];
 
+  /// Which of [presets] a light at [kelvin] is at: the nearest of those that
+  /// set a temperature and nothing else. Lamps round what they are told, and a
+  /// group tells the average, so near is enough; halfway between is neither.
+  static CardConfig? presetAt(List<CardConfig> presets, num? kelvin) {
+    if (kelvin == null) return null;
+    double off(CardConfig p) => ((p['color_temp_kelvin'] as num) - kelvin).abs().toDouble();
+    const others = ['brightness_pct', 'rgb_color', 'effect', 'scene'];
+    final near = [
+      for (final p in presets)
+        if (p['color_temp_kelvin'] is num && !others.any((k) => p[k] != null) && off(p) <= 300) p,
+    ]..sort((a, b) => off(a).compareTo(off(b)));
+    return near.firstOrNull;
+  }
+
   double entityValue(HaState? s) {
     if (s == null || !s.isOn) return 0;
     final b = s.numAttr('brightness');

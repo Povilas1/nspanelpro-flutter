@@ -375,9 +375,7 @@ void main() {
     await tester.pumpAndSettle();
     // inside what this lamp can do
     expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":3000}']);
-    expect(find.byType(ControlSheet), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
+    expect(find.byType(ControlSheet), findsNothing);
     await tester.longPress(find.text('one'));
     await tester.pumpAndSettle();
     expect(find.text('Warm'), findsNothing);
@@ -393,19 +391,52 @@ void main() {
         'brightness': 255,
       }),
     });
-    await tester.longPress(find.text('three'));
-    await tester.pumpAndSettle();
     for (final (name, k) in [('Warm', 3000), ('Neutral', 4000), ('Cool', 5000)]) {
       fake.calls.clear();
+      await tester.longPress(find.text('three'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(name));
       await tester.pumpAndSettle();
       expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":$k}']);
-      // to try the next one
-      expect(find.byType(ControlSheet), findsOneWidget);
+      expect(find.byType(ControlSheet), findsNothing);
     }
-    await tester.tap(find.text('Turn off'));
+  });
+
+  testWidgets('the preset the light is at is marked', (tester) async {
+    Map<String, Map<String, dynamic>> lamp(num? kelvin, {String state = 'on', String mode = 'color_temp'}) => {
+      'light.three': st('light.three', state, {
+        'supported_color_modes': ['color_temp', 'hs'],
+        'color_mode': state == 'on' ? mode : null,
+        'min_color_temp_kelvin': 2700,
+        'max_color_temp_kelvin': 6500,
+        'color_temp_kelvin': kelvin,
+        'brightness': 255,
+      }),
+    };
+    final fake = await mount(tester, change: lamp(3967));
+    await tester.longPress(find.text('three'));
     await tester.pumpAndSettle();
-    expect(find.byType(ControlSheet), findsNothing);
+    List<String> marked() => [
+      for (final a in tester.widget<ControlSheet>(find.byType(ControlSheet)).actions)
+        if (a.selected) a.label,
+    ];
+    expect(marked(), ['Neutral']);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    for (final (change, name) in [
+      (lamp(3003), 'Warm'),
+      (lamp(2700), 'Warm'),
+      (lamp(5000), 'Cool'),
+      (lamp(3500), null), // between two
+      (lamp(6500), null),
+      (lamp(null, mode: 'hs'), null),
+      (lamp(3000, state: 'off'), null),
+    ]) {
+      fake.states.addAll(change);
+      fake.push('light.three');
+      await tester.pumpAndSettle();
+      expect(marked(), [?name], reason: '$change');
+    }
+    expect(fake.calls, isEmpty);
   });
 
   testWidgets('a white light gets a temperature bar: one command when the finger lifts', (tester) async {

@@ -14,12 +14,16 @@ class SheetAction {
     this.primary = false,
     this.close = true,
     this.enabled = true,
+    this.selected = false,
     required this.run,
   });
   final String label;
   final IconData? icon;
   final bool primary;
   final bool enabled;
+
+  /// This is how it is already.
+  final bool selected;
   final bool close;
   final VoidCallback run;
 }
@@ -501,6 +505,7 @@ class _SheetState extends State<ControlSheet> {
       color: c.bg,
       onTap: _runner(a),
       padding: const EdgeInsets.symmetric(horizontal: 18),
+      selected: a.selected,
       child: Row(
         children: [
           if (a.icon != null) ...[
@@ -508,6 +513,7 @@ class _SheetState extends State<ControlSheet> {
             const SizedBox(width: 12),
           ],
           Expanded(child: _label(a.label, c.fg, 17)),
+          if (a.selected) _check(c.fg),
         ],
       ),
     );
@@ -519,16 +525,25 @@ class _SheetState extends State<ControlSheet> {
       color: c.bg,
       onTap: _runner(a),
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+      selected: a.selected,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (a.icon != null) Icon(a.icon, size: 28, color: c.fg),
+          Row(
+            children: [
+              if (a.icon != null) Icon(a.icon, size: 28, color: c.fg),
+              const Spacer(),
+              if (a.selected) _check(c.fg),
+            ],
+          ),
           _label(a.label, c.fg, 15),
         ],
       ),
     );
   }
+
+  Widget _check(Color fg) => Icon(Icons.check_circle, size: 28, color: fg);
 
   Widget _label(String s, Color fg, double size) => Text(
     s,
@@ -719,17 +734,28 @@ class _Pill extends StatelessWidget {
     required this.child,
     required this.color,
     required this.padding,
+    this.selected = false,
   });
   final VoidCallback? onTap;
   final Widget child;
   final Color color;
   final EdgeInsets padding;
 
+  /// A line around it.
+  final bool selected;
+
   @override
   Widget build(BuildContext context) => _Tap(
     onTap: onTap,
+    selected: selected,
     child: Container(
       padding: padding,
+      foregroundDecoration: selected
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Ns.text, width: 3),
+            )
+          : null,
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(24),
@@ -740,14 +766,16 @@ class _Pill extends StatelessWidget {
 }
 
 class _Tap extends StatelessWidget {
-  const _Tap({required this.onTap, required this.child, this.semantics});
+  const _Tap({required this.onTap, required this.child, this.semantics, this.selected = false});
   final VoidCallback? onTap;
   final Widget child;
   final String? semantics;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    selected: selected,
     label: semantics,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,

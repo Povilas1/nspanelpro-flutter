@@ -92,6 +92,13 @@ class _LightSheetState extends State<LightSheet> with EchoMixin {
     builder: (_, s, _) {
       final caps = LightCapabilities(s);
       final on = s?.isOn ?? false;
+      final presets = controls.presets(tr).take(3).toList();
+      // only a white light has a temperature: one in a colour, or off, is at none
+      final white = on && s?.attr<String>('color_mode') == 'color_temp';
+      final at = LightControls.presetAt(
+        presets,
+        _kelvin ?? (white ? s?.numAttr('color_temp_kelvin') : null),
+      );
       return ControlSheet(
         title: widget.config.titleOr(friendlyName(s, controls.entity)),
         state: !caps.available ? tr.unavailable : (on ? tr.on : tr.off),
@@ -104,13 +111,12 @@ class _LightSheetState extends State<LightSheet> with EchoMixin {
         step: widget.config.numOr('step', 5),
         second: _bar(s, caps),
         actions: [
-          for (final p in controls.presets(tr).take(3))
+          for (final p in presets)
             SheetAction(
               label: p.str('name') ?? '${p['brightness_pct']}%',
               icon: mdi(p.str('icon'), MdiIcons.lightbulbOnOutline),
               enabled: caps.allowsPreset(s, p),
-              // to try another one, or set the brightness after it
-              close: false,
+              selected: identical(p, at),
               run: () => _preset(p),
             ),
           SheetAction(

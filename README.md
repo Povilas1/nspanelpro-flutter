@@ -48,6 +48,11 @@ the page opens. The title is the badge's `name`, which `show_name: false` keeps 
 The cards stop short of the edge of the screen. A touch there presses the card beside it, on the
 dashboard, on the pages over it and on the idle screen's lights.
 
+### The light page
+
+Warm, Neutral and Cool close the page. When it opens, the one the light is at is marked: the nearest
+within 300 K, and none for a light that is off, in a colour or between two of them.
+
 ### Thanks
 
 The vacuum page and the colour temperature bar follow [vstonkus](https://github.com/vstonkus/nspanelpro-flutter),

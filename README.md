@@ -3,7 +3,7 @@
 > **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
 > (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
 > Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
-> control, start on boot. Added: the Mushroom light, climate, cover, entity and vacuum cards (`layout: vertical` included), the vacuum with [a page](#the-vacuum-page) of its map and rooms, a light theme, the layout-card grid, and an idle screen (below).
+> control, start on boot. Added: the Mushroom light, climate, cover, entity, template and vacuum cards (`layout: vertical` included), the vacuum with [a page](#the-vacuum-page) of its map and rooms, a light theme, the layout-card grid, and an idle screen (below).
 > The text below is the original's and still describes the parts that were taken out.
 
 ### The idle screen
@@ -256,6 +256,27 @@ opens one full screen, and a refused code says so and clears. It rings the built
 like. In a horizontal stack every child is an equal column and keeps its own `height`, so give
 them the same one. `grid` takes `columns`. A grid of Mushroom cards is drawn
 in squares, as in Home Assistant, but no higher than fits; elsewhere `square` is ignored.
+
+## The template card and white temperatures
+
+`custom:mushroom-template-card` takes `primary`, `secondary`, `icon` and `icon_color` as templates,
+rendered by Home Assistant, with `entity`, `layout: vertical` and `tap_action`/`hold_action`
+(`toggle`, `more-info`, `none`; `none` when left out). A panel without NTP can so show the minutes
+left on a timer: Home Assistant does the counting.
+
+```yaml
+type: custom:mushroom-template-card
+entity: switch.boost
+primary: Ventilation
+secondary: "{{ 'Boosted' if is_state('timer.boost', 'active') else 'Normal' }}"
+icon: mdi:fan
+icon_color: "{{ 'blue' if is_state('timer.boost', 'active') else 'disabled' }}"
+tap_action: { action: toggle }
+```
+
+A light with `color_temp` among its `supported_color_modes` has a warm-to-cool bar on its page, after
+the light page pictured in [vstonkus/nspanelpro-flutter](https://github.com/vstonkus/nspanelpro-flutter).
+It sends one command, when the finger lifts.
 
 ## The vacuum page
 

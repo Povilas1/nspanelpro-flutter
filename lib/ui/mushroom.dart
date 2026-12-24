@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../util/color.dart';
 import 'hold.dart';
 import 'theme.dart';
 
@@ -16,6 +17,26 @@ abstract final class Mush {
   static const orange = Color(0xFFFF9800);
   static const deepOrange = Color(0xFFFF5722);
   static const teal = Color(0xFF009688);
+
+  /// `icon_color` as Mushroom takes it: a name or a hex code. Null, which is
+  /// how a thing that is off looks, for anything else, `disabled` included.
+  static Color? named(String color) => switch (color.trim()) {
+    'red' => const Color(0xFFF44336),
+    'pink' => const Color(0xFFE91E63),
+    'purple' => const Color(0xFF9C27B0),
+    'indigo' => const Color(0xFF3F51B5),
+    'blue' => blue,
+    'light-blue' => const Color(0xFF03A9F4),
+    'cyan' => const Color(0xFF00BCD4),
+    'teal' => teal,
+    'green' => green,
+    'yellow' => const Color(0xFFFFEB3B),
+    'amber' => const Color(0xFFFFC107),
+    'orange' => orange,
+    'deep-orange' => deepOrange,
+    'white' => const Color(0xFFFFFFFF),
+    final other => parseHex(other),
+  };
 
   static const radius = 12.0;
   static const _pad = 12.0, _icon = 44.0, _gap = 10.0;

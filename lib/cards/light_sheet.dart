@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 
 import '../config/dashboard.dart';
 import '../ha/states.dart';
 import '../ui/sheet.dart';
+import '../ui/temperature_bar.dart';
 import '../util/icons.dart';
 import 'echo.dart';
 import '../l10n/strings.dart';
@@ -48,6 +51,41 @@ class _LightSheetState extends State<LightSheet> with EchoMixin {
     if (pct is num && p['scene'] == null) _hold(pct / 100);
   }
 
+  /// The temperature just asked for, until the light has it or the echo time
+  /// is up.
+  int? _kelvin;
+  Timer? _kelvinTimer;
+
+  void _temperature(int k) {
+    _kelvinTimer?.cancel();
+    _kelvinTimer = Timer(Duration(milliseconds: widget.config.intOr('echo_ms', 1500)), () {
+      if (mounted) setState(() => _kelvin = null);
+    });
+    setState(() => _kelvin = k);
+    controls.call('turn_on', {'color_temp_kelvin': k});
+  }
+
+  @override
+  void dispose() {
+    _kelvinTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Only for a light that has white temperatures itself; one that has colours
+  /// alone would only imitate them.
+  Widget? _bar(HaState? s, LightCapabilities caps) {
+    if (!caps.brightness || !caps.modes.contains('color_temp')) return null;
+    final lo = s?.numAttr('min_color_temp_kelvin') ?? 2700;
+    final hi = s?.numAttr('max_color_temp_kelvin') ?? 6500;
+    if (hi <= lo) return null;
+    return TemperatureBar(
+      value: _kelvin?.toDouble() ?? s?.numAttr('color_temp_kelvin'),
+      min: lo,
+      max: hi,
+      onCommit: _temperature,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<HaState?>(
     valueListenable: widget.env.states.listen(controls.entity),
@@ -64,6 +102,7 @@ class _LightSheetState extends State<LightSheet> with EchoMixin {
         active: on,
         enabled: caps.available,
         step: widget.config.numOr('step', 5),
+        second: _bar(s, caps),
         actions: [
           for (final p in controls.presets(tr).take(3))
             SheetAction(

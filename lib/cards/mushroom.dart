@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 
 import '../config/dashboard.dart';
+import '../ha/live_template.dart';
 import '../ha/states.dart';
 import '../l10n/strings.dart';
 import '../ui/hold.dart';
@@ -180,7 +181,9 @@ class MushroomEntity extends StatelessWidget {
 
   String get entity => config.str('entity') ?? '';
 
-  void _toggle() {
+  void _toggle() => toggle(env, entity);
+
+  static void toggle(PanelEnv env, String entity) {
     final s = env.states.get(entity), domain = entity.split('.').first;
     if (s == null || s.state == 'unavailable' || !_switched.contains(domain)) return;
     env.conn.callService(domain, s.isOn ? 'turn_off' : 'turn_on', {'entity_id': entity});
@@ -215,6 +218,96 @@ class MushroomEntity extends StatelessWidget {
           holdFor: hold is Map && hold['action'] == 'toggle' ? holdToSwitch : holdTime,
           onTap: _action(c, 'tap_action', 'more-info', toggle: _toggle, details: details),
           onHold: _action(c, 'hold_action', 'more-info', toggle: _toggle, details: details),
+        );
+      },
+    );
+  }
+}
+
+// ---- template --------------------------------------------------------------
+
+/// `custom:mushroom-template-card`: `primary`, `secondary`, `icon` and
+/// `icon_color` in Home Assistant's templates, which it renders and sends
+/// again when they change. A tap does what the card's `tap_action` says and
+/// nothing without one. With an `entity` the card is grey while that is gone.
+class MushroomTemplate extends StatefulWidget {
+  const MushroomTemplate({super.key, required this.config, required this.env});
+  final CardConfig config;
+  final PanelEnv env;
+
+  @override
+  State<MushroomTemplate> createState() => _MushroomTemplateState();
+}
+
+class _MushroomTemplateState extends State<MushroomTemplate> {
+  static const _fields = ['primary', 'secondary', 'icon', 'icon_color'];
+  final _live = <String, LiveTemplate>{};
+
+  CardConfig get c => widget.config;
+  String get entity => c.str('entity') ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(MushroomTemplate old) {
+    super.didUpdateWidget(old);
+    if ([..._fields, 'entity'].any((f) => old.config[f] != c[f])) {
+      _drop();
+      _follow();
+    }
+  }
+
+  @override
+  void dispose() {
+    _drop();
+    super.dispose();
+  }
+
+  void _follow() {
+    for (final f in _fields) {
+      final text = c.str(f) ?? '';
+      if (!LiveTemplate.isTemplate(text)) continue;
+      _live[f] = LiveTemplate(widget.env.conn, text, {'entity': entity, 'config': c});
+    }
+  }
+
+  void _drop() {
+    for (final t in _live.values) {
+      t.dispose();
+    }
+    _live.clear();
+  }
+
+  String _text(String field) => _live[field]?.value ?? (_live.containsKey(field) ? '' : c.str(field) ?? '');
+
+  @override
+  Widget build(BuildContext context) {
+    void toggle() => MushroomEntity.toggle(widget.env, entity);
+    void details() => showControlSheetBuilder(
+      context,
+      (_) => SwitchSheet(config: {...c, 'name': _text('primary')}, env: widget.env),
+    );
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        ..._live.values,
+        if (entity.isNotEmpty) widget.env.states.listen(entity),
+      ]),
+      builder: (context, _) {
+        final s = entity.isEmpty ? null : widget.env.states.get(entity);
+        final broken = entity.isNotEmpty && (s == null || s.state == 'unavailable');
+        return MushroomCard(
+          icon: mdi(_text('icon')),
+          color: broken ? null : Mush.named(_text('icon_color')),
+          name: _text('primary'),
+          state: broken ? L.of(context).unavailable : _text('secondary'),
+          broken: broken,
+          vertical: c.str('layout') == 'vertical',
+          onTap: _action(c, 'tap_action', 'none', toggle: toggle, details: details),
+          onHold: _action(c, 'hold_action', 'none', toggle: toggle, details: details),
         );
       },
     );

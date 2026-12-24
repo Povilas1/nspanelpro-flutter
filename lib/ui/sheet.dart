@@ -169,7 +169,12 @@ class ControlSheet extends StatefulWidget {
     this.format,
     this.onInput,
     this.onCommit,
+    this.second,
   });
+
+  /// A second thing to set, as a bar under the level's readout and buttons,
+  /// which then share one row.
+  final Widget? second;
 
   /// What the slider reads, from its 0..1 value; a percentage without one.
   final String Function(double)? format;
@@ -282,26 +287,24 @@ class _SheetState extends State<ControlSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: 76,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      widget.format?.call(_v) ?? '${(_v * 100).round()}%',
-                      style: TextStyle(
-                        color: Ns.text,
-                        fontSize: 68,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1.5,
-                        fontFeatures: Ns.tabular,
-                      ),
+                if (widget.second case final second?) ...[
+                  SizedBox(
+                    height: 62,
+                    child: Row(
+                      children: [
+                        Expanded(child: _readout()),
+                        const SizedBox(width: 10),
+                        SizedBox(width: 136, height: 62, child: _stepper()),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(height: 72, child: _stepper()),
+                  const SizedBox(height: 12),
+                  SizedBox(height: 62, child: second),
+                ] else ...[
+                  SizedBox(height: 76, child: _readout()),
+                  const SizedBox(height: 10),
+                  SizedBox(height: 72, child: _stepper()),
+                ],
                 if (widget.actions.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Expanded(child: _actions()),
@@ -311,6 +314,22 @@ class _SheetState extends State<ControlSheet> {
             ),
           ),
         ],
+      ),
+    ),
+  );
+
+  Widget _readout() => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(
+      widget.format?.call(_v) ?? '${(_v * 100).round()}%',
+      style: TextStyle(
+        color: Ns.text,
+        fontSize: 68,
+        height: 1,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -1.5,
+        fontFeatures: Ns.tabular,
       ),
     ),
   );

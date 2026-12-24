@@ -12,6 +12,7 @@ import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/ui/mushroom.dart';
 import 'package:nspanel_app/ui/sheet.dart';
+import 'package:nspanel_app/ui/temperature_bar.dart';
 import 'package:nspanel_app/ui/theme.dart';
 import 'package:nspanel_app/util/text_scale.dart';
 
@@ -378,6 +379,119 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Warm'), findsNothing);
     expect(find.text('Mid'), findsOneWidget);
+  });
+
+  testWidgets('a white light gets a temperature bar: one command when the finger lifts', (tester) async {
+    final fake = await mount(tester, change: {
+      'light.three': st('light.three', 'on', {
+        'supported_color_modes': ['color_temp'],
+        'min_color_temp_kelvin': 3000,
+        'max_color_temp_kelvin': 6500,
+        'color_temp_kelvin': 3448,
+        'brightness': 255,
+      }),
+    });
+    await tester.longPress(find.text('three'));
+    await tester.pumpAndSettle();
+    final bar = find.byType(TemperatureBar);
+    expect(find.text('3450 K'), findsOneWidget);
+    final box = tester.getRect(bar);
+    final finger = await tester.startGesture(box.centerLeft + const Offset(40, 0));
+    await finger.moveTo(box.center);
+    await tester.pump();
+    await finger.moveTo(box.centerRight);
+    await tester.pump();
+    expect(find.text('6500 K'), findsOneWidget);
+    expect(fake.calls, isEmpty);
+    await finger.up();
+    await tester.pump();
+    expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":6500}']);
+    // shown until the light had its time to follow; this one did not
+    expect(find.text('6500 K'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('3450 K'), findsOneWidget);
+    expect(find.byType(ControlSheet), findsOneWidget);
+    fake.calls.clear();
+    await tester.tapAt(box.centerLeft + const Offset(4, 0));
+    await tester.pump();
+    expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":3000}']);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('no temperature bar for a light that only dims, nor a thumb while it is off', (tester) async {
+    final fake = await mount(tester, change: {
+      'light.three': st('light.three', 'off', {
+        'supported_color_modes': ['color_temp'],
+        'min_color_temp_kelvin': 3000,
+        'max_color_temp_kelvin': 6500,
+        'color_temp_kelvin': null,
+      }),
+    });
+    await tester.longPress(find.text('one'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TemperatureBar), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('three'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TemperatureBar), findsOneWidget);
+    expect(find.textContaining(' K'), findsNothing);
+    expect(fake.calls, isEmpty);
+  });
+
+  testWidgets('the template card shows what Home Assistant renders, and switches its entity', (tester) async {
+    Map<String, Map<String, dynamic>> boost(String state) => {'switch.boost': st('switch.boost', state, {})};
+    final fake = await mount(
+      tester,
+      change: boost('off'),
+      card: {
+        'type': 'custom:mushroom-template-card',
+        'entity': 'switch.boost',
+        'primary': 'AIR',
+        'secondary': '{{ left }}',
+        'icon': 'mdi:fan',
+        'icon_color': '{{ colour }}',
+        'layout': 'vertical',
+        'tap_action': {'action': 'toggle'},
+      },
+    );
+    var left = '45 min left', colour = 'blue';
+    fake.renderTemplate = (t) => t.contains('left') ? left : colour;
+    fake.rerender();
+    await tester.pumpAndSettle();
+    expect(find.text('45 min left'), findsOneWidget);
+    expect(tester.widget<MushroomCard>(find.byType(MushroomCard)).color, Mush.blue);
+    // plain text is not sent to be rendered
+    expect(fake.renderTemplateIds.values, unorderedEquals(['{{ left }}', '{{ colour }}']));
+    await tester.tap(find.text('AIR'));
+    await tester.pumpAndSettle();
+    expect(fake.calls, ['switch.turn_on {"entity_id":"switch.boost"}']);
+    left = 'Normal';
+    colour = 'disabled';
+    fake.rerender();
+    await tester.pumpAndSettle();
+    expect(find.text('Normal'), findsOneWidget);
+    expect(tester.widget<MushroomCard>(find.byType(MushroomCard)).color, isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(fake.renderTemplateIds, isEmpty);
+  });
+
+  testWidgets('a template card whose entity is gone says so and takes no tap', (tester) async {
+    final fake = await mount(
+      tester,
+      card: {
+        'type': 'custom:mushroom-template-card',
+        'entity': 'switch.boost',
+        'primary': 'AIR',
+        'secondary': 'x',
+        'tap_action': {'action': 'toggle'},
+      },
+    );
+    expect(find.text('Unavailable'), findsOneWidget);
+    await tester.tap(find.text('AIR'), warnIfMissed: false);
+    await tester.pump();
+    expect(fake.calls, isEmpty);
   });
 
   testWidgets('the air conditioner starts in the mode the card names', (tester) async {

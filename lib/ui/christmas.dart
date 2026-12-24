@@ -127,7 +127,20 @@ abstract class _Picture {
   List<_Bulb> get bulbs;
 }
 
-final _pictures = <_Picture>[_House(), _Forest(), _Fireplace(), _Village(), _Reindeer(), _Globe()];
+final _pictures = <_Picture>[
+  _House(),
+  _Forest(),
+  _Fireplace(),
+  _Village(),
+  _Reindeer(),
+  _Globe(),
+  _Baubles(),
+  _Igloos(),
+  _Train(),
+  _Balloons(),
+  _Window(),
+  _Market(),
+];
 
 typedef _Tones = ({List<Color> sky, Color far, Color near, List<Color> snow, Color fir, Color cap});
 
@@ -916,5 +929,683 @@ class _Globe extends _Picture {
     );
     c.drawLine(const Offset(222, 372), const Offset(402, 372), _Brush.line(const Color(0xFFD0A04A), 3));
     c.restore();
+  }
+}
+
+/// Glass balls on a branch; every lamp is one of them.
+class _Baubles extends _Picture {
+  static double _branch(double x) => 205 - x * .09 + 8 * sin(x / 90);
+
+  @override
+  final bulbs = [for (var i = 0; i < 12; i++) (14.0 + i * 41, _branch(14.0 + i * 41) + (i.isEven ? 9 : -4), 4.4)];
+
+  @override
+  void paint(_Brush b, List<Color?> lamps) {
+    final c = b.c, area = b.area;
+    c.drawRect(
+      area,
+      b.fade(area.top, 480, const [Color(0xFF4A2A0C), Color(0xFF9A6420), Color(0xFFD9A450)], const [0, .55, 1]),
+    );
+    for (var i = 0; i < 26; i++) {
+      final at = Offset(area.left + b.random.nextDouble() * area.width, 190 + b.random.nextDouble() * 280);
+      c.drawCircle(
+        at,
+        6 + b.random.nextDouble() * 24,
+        _Brush.fill(const Color(0xFFFFE3A6).withValues(alpha: .05 + b.random.nextDouble() * .12)),
+      );
+    }
+    const balls = [Color(0xFFB3202E), Color(0xFF1D5C8A), Color(0xFF2C7A4B), Color(0xFF7A2F7F)];
+    final n = lamps.length, r = min(50.0, 190 / max(n, 1));
+    for (final (i, x) in _row(n, 240, min(148, 440 / max(n, 1))).indexed) {
+      final lamp = lamps[i], y = (i.isOdd ? 314.0 : 288.0) + 50 - r, at = Offset(x, y), color = balls[i % balls.length];
+      c.drawLine(Offset(x, _branch(x)), Offset(x, y - r - 8), _Brush.line(const Color(0xFFFFE9BF), 1.6));
+      if (lamp != null) b.glow(at, r * 1.9, lamp, .95);
+      final ball = Rect.fromCircle(center: at, radius: r);
+      c.drawCircle(
+        at,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-.35, -.4),
+            radius: 1.1,
+            colors: lamp == null
+                ? [Color.lerp(color, Colors.white, .25)!, color, Color.lerp(color, Colors.black, .5)!]
+                : [Colors.white, Color.lerp(lamp, Colors.white, .45)!, Color.lerp(lamp, color, .45)!],
+            stops: const [0, .4, 1],
+          ).createShader(ball),
+      );
+      c.save();
+      c.clipPath(Path()..addOval(ball));
+      final trim = _Brush.line((lamp == null ? const Color(0xFFE9C987) : color).withValues(alpha: .85), r * .07);
+      for (final dy in [-.24, .24]) {
+        c.drawLine(at.translate(-r, r * dy), at.translate(r, r * dy), trim);
+      }
+      final zigzag = Path()..moveTo(x - r, y + r * .14);
+      for (var j = 1; j <= 10; j++) {
+        zigzag.lineTo(x - r + r * .2 * j, y + r * (j.isOdd ? -.14 : .14));
+      }
+      c.drawPath(zigzag, trim);
+      c.restore();
+      c.drawOval(
+        Rect.fromCenter(center: at.translate(-r * .4, -r * .52), width: r * .42, height: r * .24),
+        _Brush.fill(Colors.white.withValues(alpha: .6)),
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(x, y - r - 3), width: r * .36, height: 10),
+          const Radius.circular(3),
+        ),
+        _Brush.fill(const Color(0xFFE9C987)),
+      );
+    }
+    final wood = Path()..moveTo(area.left, _branch(area.left));
+    for (var x = area.left; x <= area.right + 8; x += 8) {
+      wood.lineTo(x, _branch(x));
+    }
+    c.drawPath(wood, _Brush.line(const Color(0xFF4A2F1E), 7));
+    const greens = [Color(0xFF14432C), Color(0xFF1F6B45), Color(0xFF2F8757)];
+    for (var layer = 0; layer < 3; layer++) {
+      final needle = _Brush.line(greens[layer], 2.6);
+      for (var x = area.left - 20; x < area.right + 20; x += 5) {
+        for (final side in [-1, 1]) {
+          final l = 15 + b.random.nextDouble() * 12, lean = 8 + b.random.nextDouble() * 9, y = _branch(x);
+          c.drawLine(Offset(x, y), Offset(x + lean, y + side * l), needle);
+        }
+      }
+    }
+  }
+}
+
+/// Igloos under the northern lights; every lamp is an igloo.
+class _Igloos extends _Picture {
+  @override
+  final bulbs = _string(-8, 398, 373, 6, 3, 20, 2.6);
+
+  @override
+  void paint(_Brush b, List<Color?> lamps) {
+    final c = b.c, area = b.area;
+    c.drawRect(area, b.fade(area.top, 330, const [Color(0xFF03121F), Color(0xFF0A3142), Color(0xFF1C6066)]));
+    b._specks(80, 230, .4, 1.2, .6);
+    for (final (y, h, shift, color) in const [
+      (150.0, 150.0, .2, Color(0xFF49F2A5)),
+      (205.0, 130.0, 1.9, Color(0xFF3FD8C4)),
+      (120.0, 110.0, 3.4, Color(0xFFA77BF0)),
+    ]) {
+      double foot(double x) => y + 26 * sin(x / 75 + shift) + 12 * sin(x / 31 + shift * 2);
+      for (var x = area.left; x < area.right; x += 5) {
+        final tall = h * (.7 + .3 * sin(x / 23 + shift * 3)), strip = Rect.fromLTWH(x, foot(x) - tall, 5.4, tall);
+        c.drawRect(
+          strip,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [color.withValues(alpha: 0), color.withValues(alpha: .34), color.withValues(alpha: 0)],
+              stops: const [0, .82, 1],
+            ).createShader(strip),
+        );
+      }
+    }
+    _peaks(b, 312, const Color(0xFF134152), const Color(0xFF7FB9C0));
+    c.drawPath(b._ridge(318, 7, 120, 2.2), b.fade(306, 480, const [Color(0xFFB9E3E4), Color(0xFF3F7F8C)]));
+    final n = lamps.length, step = min(138.0, 452 / max(n, 1)), r = step * .42;
+    for (final (i, x) in _row(n, n < 4 ? 226 : 240, step).indexed) {
+      _igloo(b, x, i.isOdd ? 360 : 350, r, lamps[i]);
+    }
+    if (n < 4) {
+      _penguin(b, 452, 372, 46);
+      _penguin(b, 424, 380, 32);
+    }
+  }
+
+  void _igloo(_Brush b, double x, double y, double r, Color? lamp) {
+    final c = b.c;
+    final wall = lamp == null ? const Color(0xFF8DBBC6) : Color.lerp(lamp, Colors.white, .55)!;
+    final seam = _Brush.line(
+      lamp == null ? const Color(0xFF5E93A3) : Color.lerp(lamp, const Color(0xFFB06A2A), .35)!,
+      1.8,
+    );
+    if (lamp != null) {
+      b.glow(Offset(x, y - r * .4), r * 2, lamp, .75);
+      c.save();
+      c.translate(x, y + 3);
+      c.scale(1, .25);
+      b.glow(Offset.zero, r * 1.7, lamp, .8);
+      c.restore();
+    }
+    final dome = Path()
+      ..moveTo(x - r, y)
+      ..arcTo(Rect.fromLTRB(x - r, y - r, x + r, y + r), pi, pi, false)
+      ..close();
+    c.drawPath(dome, _Brush.fill(wall));
+    c.save();
+    c.clipPath(dome);
+    for (var row = 1; row < 4; row++) {
+      final top = y - r * .27 * row;
+      c.drawLine(Offset(x - r, top), Offset(x + r, top), seam);
+      for (var j = -4; j <= 4; j++) {
+        final at = x + (j + (row.isOdd ? .5 : 0)) * r * .36;
+        c.drawLine(Offset(at, top), Offset(at, top + r * .27), seam);
+      }
+    }
+    c.drawArc(
+      Rect.fromLTRB(x - r, y - r, x + r, y + r),
+      pi * 1.1,
+      pi * .8,
+      false,
+      _Brush.line(Colors.white.withValues(alpha: .75), r * .12),
+    );
+    c.restore();
+    Path arch(double w, double h) => Path()
+      ..moveTo(x - w, y + 3)
+      ..lineTo(x - w, y - h * .4)
+      ..quadraticBezierTo(x - w, y - h, x, y - h)
+      ..quadraticBezierTo(x + w, y - h, x + w, y - h * .4)
+      ..lineTo(x + w, y + 3)
+      ..close();
+    c.drawPath(arch(r * .38, r * .58), _Brush.fill(Color.lerp(wall, Colors.white, .35)!));
+    c.drawPath(
+      arch(r * .25, r * .44),
+      _Brush.fill(lamp == null ? const Color(0xFF17394A) : Color.lerp(lamp, const Color(0xFFFF8A2B), .35)!),
+    );
+  }
+
+  void _penguin(_Brush b, double x, double y, double h) {
+    final c = b.c;
+    Rect oval(double dx, double dy, double w, double t) =>
+        Rect.fromCenter(center: Offset(x + dx * h, y - dy * h), width: w * h, height: t * h);
+    c.drawOval(oval(-.12, .03, .22, .09), _Brush.fill(const Color(0xFFF2A03D)));
+    c.drawOval(oval(.12, .03, .22, .09), _Brush.fill(const Color(0xFFF2A03D)));
+    c.drawOval(oval(0, .42, .62, .82), _Brush.fill(const Color(0xFF1B2433)));
+    c.drawOval(oval(0, .36, .42, .62), _Brush.fill(Colors.white));
+    c.drawOval(oval(0, .8, .42, .4), _Brush.fill(const Color(0xFF1B2433)));
+    c.drawOval(oval(0, .76, .28, .22), _Brush.fill(Colors.white));
+    for (final dx in [-.06, .06]) {
+      c.drawCircle(Offset(x + dx * h, y - .8 * h), h * .026, _Brush.fill(const Color(0xFF1B2433)));
+    }
+    c.drawOval(oval(0, .72, .12, .07), _Brush.fill(const Color(0xFFF2A03D)));
+    c.drawPath(
+      Path()
+        ..moveTo(x - .2 * h, y - .9 * h)
+        ..lineTo(x + .16 * h, y - 1.2 * h)
+        ..lineTo(x + .2 * h, y - .9 * h)
+        ..close(),
+      _Brush.fill(const Color(0xFFE5484D)),
+    );
+    c.drawLine(Offset(x - .2 * h, y - .9 * h), Offset(x + .2 * h, y - .9 * h), _Brush.line(Colors.white, h * .08));
+    c.drawCircle(Offset(x + .17 * h, y - 1.2 * h), h * .06, _Brush.fill(Colors.white));
+  }
+}
+
+/// Pointed mountains with snow on them, standing at [foot].
+void _peaks(_Brush b, double foot, Color rock, Color snow) {
+  for (final (x, w, h) in const [
+    (20.0, 120.0, 92.0),
+    (250.0, 130.0, 84.0),
+    (130.0, 150.0, 124.0),
+    (470.0, 140.0, 104.0),
+    (365.0, 165.0, 138.0),
+  ]) {
+    b.c.drawPath(
+      Path()
+        ..moveTo(x - w, foot + 14)
+        ..lineTo(x, foot - h)
+        ..lineTo(x + w, foot + 14)
+        ..close(),
+      _Brush.fill(Color.lerp(rock, Colors.black, (h % 7) * .02)!),
+    );
+    final k = h * .36 / (h + 14);
+    b.c.drawPath(
+      Path()
+        ..moveTo(x, foot - h)
+        ..lineTo(x - w * k, foot - h + h * .36)
+        ..lineTo(x - w * k * .45, foot - h + h * .27)
+        ..lineTo(x - w * k * .1, foot - h + h * .42)
+        ..lineTo(x + w * k * .35, foot - h + h * .26)
+        ..lineTo(x + w * k, foot - h + h * .36)
+        ..close(),
+      _Brush.fill(snow),
+    );
+  }
+}
+
+/// A steam train on a viaduct; every lamp is a carriage.
+class _Train extends _Picture {
+  static const _rail = 306.0;
+
+  @override
+  final bulbs = _string(-6, 486, 314, 9, 6, 30, 3);
+
+  @override
+  void paint(_Brush b, List<Color?> lamps) {
+    final c = b.c, area = b.area;
+    b
+      ..sky()
+      ..moon(424, 66, 24);
+    _peaks(b, 330, Color.lerp(b.t.far, b.t.fir, .35)!, b.t.cap);
+    c.drawPath(b._ridge(336, 8, 90, .6), b.fade(326, 480, b.t.snow));
+    for (var x = 14.0; x < 480; x += 41) {
+      b.fir(x, 350, 38 + (x * 7 % 23));
+    }
+    // the viaduct
+    final stone = Color.lerp(const Color(0xFF8B7F88), b.t.fir, b.light == SkyLight.day ? .1 : .42)!;
+    final arches = Path()..addRect(Rect.fromLTRB(area.left, _rail, area.right, 480));
+    var holes = Path();
+    for (var x = -40.0; x < 520; x += 80) {
+      holes.addPath(
+        Path()
+          ..moveTo(x + 10, 480)
+          ..lineTo(x + 10, 366)
+          ..arcTo(Rect.fromLTRB(x + 10, 336, x + 70, 396), pi, pi, false)
+          ..lineTo(x + 70, 480)
+          ..close(),
+        Offset.zero,
+      );
+    }
+    c.drawPath(Path.combine(PathOperation.difference, arches, holes), _Brush.fill(stone));
+    c.drawRect(Rect.fromLTRB(area.left, _rail, area.right, _rail + 7), _Brush.fill(b.t.cap));
+    c.drawPath(b._ridge(384, 4, 60, .2), b.fade(378, 480, b.t.snow));
+
+    // the engine, heading right
+    const red = Color(0xFFB8323A), dark = Color(0xFF23232F), gold = Color(0xFFE9B44C);
+    for (final (x, y, r) in const [
+      (424.0, 208.0, 13.0),
+      (398.0, 194.0, 18.0),
+      (362.0, 186.0, 23.0),
+      (318.0, 184.0, 27.0),
+    ]) {
+      b.glow(Offset(x, y), r * 1.6, Colors.white, .5);
+    }
+    c.drawRect(const Rect.fromLTRB(424, 226, 436, 252), _Brush.fill(dark));
+    c.drawRect(const Rect.fromLTRB(420, 222, 440, 230), _Brush.fill(gold));
+    c.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTRB(384, 248, 452, 288), const Radius.circular(9)),
+      _Brush.fill(red),
+    );
+    c.drawRect(const Rect.fromLTRB(400, 248, 405, 288), _Brush.fill(gold));
+    c.drawOval(const Rect.fromLTRB(404, 239, 420, 256), _Brush.fill(gold));
+    c.drawRect(const Rect.fromLTRB(352, 228, 392, 290), _Brush.fill(red));
+    c.drawRect(const Rect.fromLTRB(347, 222, 397, 231), _Brush.fill(b.t.cap));
+    c.drawRect(const Rect.fromLTRB(360, 238, 384, 258), _Brush.fill(const Color(0xFFFFD98F)));
+    c.drawRect(const Rect.fromLTRB(350, 286, 458, 294), _Brush.fill(dark));
+    c.drawPath(
+      Path()
+        ..moveTo(456, 286)
+        ..lineTo(474, 304)
+        ..lineTo(456, 304)
+        ..close(),
+      _Brush.fill(gold),
+    );
+    b.wreath(446, 266, 9);
+    b.glow(const Offset(460, 250), 26, const Color(0xFFFFF0B8), .9);
+    c.drawCircle(const Offset(456, 250), 5, _Brush.fill(const Color(0xFFFFF0B8)));
+    void wheel(double x, double r) {
+      c.drawCircle(Offset(x, _rail - r), r, _Brush.fill(dark));
+      c.drawCircle(Offset(x, _rail - r), r * .55, _Brush.line(gold, 2));
+    }
+
+    for (final (x, r) in const [(366.0, 12.0), (394.0, 12.0), (422.0, 9.0), (443.0, 9.0)]) {
+      wheel(x, r);
+    }
+    // the carriages behind it, the first lamp the first from the left
+    final n = max(lamps.length, 1), w = min(112.0, 338 / n);
+    const paints = [Color(0xFF2C6E52), Color(0xFF2F5D8A), Color(0xFF8A5A2C), Color(0xFF6B3A72)];
+    for (final (i, lamp) in lamps.indexed) {
+      final right = 340 - (lamps.length - 1 - i) * w, car = Rect.fromLTRB(right - w + 8, 238, right, 290);
+      c.drawLine(Offset(right, 286), Offset(right + 12, 286), _Brush.line(dark, 4));
+      c.drawRRect(RRect.fromRectAndRadius(car, const Radius.circular(6)), _Brush.fill(paints[i % paints.length]));
+      c.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(car.left - 3, 230, car.right + 3, 241), const Radius.circular(5)),
+        _Brush.fill(b.t.cap),
+      );
+      c.drawRect(Rect.fromLTRB(car.left, 274, car.right, 278), _Brush.fill(gold));
+      final panes = w > 90 ? 3 : 2, each = car.width / panes;
+      if (lamp != null) b.glow(car.center.translate(0, -4), car.width * .8, lamp, .6);
+      for (var j = 0; j < panes; j++) {
+        final pane = Rect.fromCenter(center: Offset(car.left + each * (j + .5), 256), width: each * .66, height: 24);
+        c.drawRRect(
+          RRect.fromRectAndRadius(pane, const Radius.circular(4)),
+          _Brush.fill(lamp == null ? const Color(0xFF1B2340) : Color.lerp(lamp, Colors.white, .4)!),
+        );
+      }
+      wheel(car.left + 16, 8);
+      wheel(car.right - 16, 8);
+    }
+    b.flakes(60);
+  }
+}
+
+/// Hot air balloons over the mountains; every lamp is a balloon.
+class _Balloons extends _Picture {
+  @override
+  final bulbs = [..._onFir(40, 384, 88, 2.5), ..._onFir(456, 384, 78, 2.3)];
+
+  @override
+  void paint(_Brush b, List<Color?> lamps) {
+    final c = b.c, area = b.area;
+    final sky = switch (b.light) {
+      SkyLight.day => const [Color(0xFF3E7FB5), Color(0xFF93BEDC), Color(0xFFFBE3D3)],
+      SkyLight.dusk => const [Color(0xFF3B2A63), Color(0xFFB05C8A), Color(0xFFFFC79A)],
+      SkyLight.night => const [Color(0xFF1B1238), Color(0xFF5B2C6B), Color(0xFFC0668A)],
+    };
+    c.drawRect(area, b.fade(area.top, 340, sky));
+    if (b.light != SkyLight.day) b._specks(60, 170, .4, 1.1, .55);
+    _peaks(b, 366, Color.lerp(sky[1], const Color(0xFF2B2750), .45)!, Color.lerp(b.t.cap, sky[2], .25)!);
+    c.drawPath(
+      b._ridge(366, 7, 100, 1.7),
+      b.fade(356, 480, [Color.lerp(b.t.snow.first, sky[2], .2)!, Color.lerp(b.t.snow.last, sky[1], .25)!]),
+    );
+    b
+      ..fir(40, 384, 88, star: true)
+      ..fir(456, 384, 78, star: true);
+    const cloths = [
+      (Color(0xFFD23B45), Color(0xFFFFF3E6)),
+      (Color(0xFF2C7A57), Color(0xFFF3D27A)),
+      (Color(0xFF2F5FA0), Color(0xFFFFF3E6)),
+      (Color(0xFFD98F2B), Color(0xFFB8323A)),
+    ];
+    final n = lamps.length, step = min(132.0, 440 / max(n, 1)), r = step * .41;
+    for (final (i, x) in _row(n, 246, step).indexed) {
+      final y = i.isOdd ? 268.0 : 232.0, lamp = lamps[i];
+      final (first, second) = cloths[i % cloths.length];
+      final top = y - r, neck = y + r * 1.25, at = Offset(x, y);
+      if (lamp != null) b.glow(at, r * 2, lamp, .7);
+      final skin = Path()
+        ..moveTo(x - r * .24, neck)
+        ..cubicTo(x - r * .5, y + r * .8, x - r, y + r * .55, x - r, y)
+        ..arcTo(Rect.fromCircle(center: at, radius: r), pi, pi, false)
+        ..cubicTo(x + r, y + r * .55, x + r * .5, y + r * .8, x + r * .24, neck)
+        ..close();
+      Color cloth(Color color) =>
+          lamp == null ? Color.lerp(color, const Color(0xFF1B1238), .42)! : Color.lerp(color, lamp, .22)!;
+      c.save();
+      c.clipPath(skin);
+      c.drawRect(Rect.fromLTRB(x - r, top, x + r, neck), _Brush.fill(cloth(first)));
+      for (final (inner, outer) in const [(.0, .2), (.52, .82)]) {
+        for (final side in [-1.0, 1.0]) {
+          c.drawPath(
+            Path()
+              ..moveTo(x, top)
+              ..cubicTo(
+                x + side * r * inner * 1.3,
+                top + r * .3,
+                x + side * r * inner * 1.2,
+                y + r * .4,
+                x + side * r * inner * .24,
+                neck,
+              )
+              ..lineTo(x + side * r * outer * .24, neck)
+              ..cubicTo(x + side * r * outer * 1.2, y + r * .4, x + side * r * outer * 1.3, top + r * .3, x, top)
+              ..close(),
+            _Brush.fill(cloth(second)),
+          );
+        }
+      }
+      if (lamp != null) b.glow(Offset(x, y + r * .7), r * 1.3, Color.lerp(lamp, Colors.white, .5)!, .85);
+      c.restore();
+      final rope = _Brush.line(const Color(0xFF3A2430), 1.4),
+          basket = Rect.fromLTRB(x - r * .22, neck + r * .3, x + r * .22, neck + r * .62);
+      c.drawLine(Offset(x - r * .24, neck), basket.topLeft, rope);
+      c.drawLine(Offset(x + r * .24, neck), basket.topRight, rope);
+      if (lamp != null)
+        c.drawOval(
+          Rect.fromCenter(center: Offset(x, neck + r * .12), width: r * .13, height: r * .26),
+          _Brush.fill(const Color(0xFFFFE7A8)),
+        );
+      c.drawRRect(RRect.fromRectAndRadius(basket, const Radius.circular(3)), _Brush.fill(const Color(0xFF7A4B2B)));
+      c.drawLine(basket.topLeft, basket.topRight, _Brush.line(const Color(0xFFB57A48), 3));
+    }
+    b.flakes(40);
+  }
+}
+
+/// A cat on the sill, looking out; every lamp is a paper star in the window.
+class _Window extends _Picture {
+  @override
+  final bulbs = _string(48, 432, 180, 10, 4, 24, 3.6);
+
+  @override
+  void paint(_Brush b, List<Color?> lamps) {
+    final c = b.c, area = b.area;
+    c.drawRect(area, b.fade(area.top, 480, const [Color(0xFF2B2140), Color(0xFF57406E)]));
+    for (var y = area.bottom - 14; y > area.top; y -= 34) {
+      for (var x = area.left + (((area.bottom - y) ~/ 34).isOdd ? 10.0 : 30.0); x < area.right; x += 40) {
+        c.drawCircle(Offset(x, y), 2, _Brush.fill(const Color(0x1FFFFFFF)));
+      }
+    }
+    const pane = Rect.fromLTRB(66, 184, 414, 366);
+    c.save();
+    c.clipRect(pane);
+    final out = _Brush(c, pane.inflate(20), b.light);
+    out
+      ..sky()
+      ..c.drawPath(out._ridge(306, 12, 60, .8), _Brush.fill(out.t.near));
+    for (final (x, y, h) in const [
+      (92.0, 340.0, 70.0),
+      (140.0, 334.0, 50.0),
+      (206.0, 338.0, 62.0),
+      (262.0, 334.0, 46.0),
+      (392.0, 338.0, 76.0),
+    ]) {
+      out.fir(x, y, h);
+    }
+    out.snow(334, 5);
+    for (var i = 0; i < 50; i++) {
+      c.drawCircle(
+        Offset(66 + b.random.nextDouble() * 348, 184 + b.random.nextDouble() * 170),
+        .8 + b.random.nextDouble() * 1.8,
+        _Brush.fill(Colors.white.withValues(alpha: .75)),
+      );
+    }
+    c.restore();
+    const wood = Color(0xFFF1E9DF);
+    c.drawRect(pane, _Brush.line(wood, 12));
+    c.drawLine(pane.topCenter, pane.bottomCenter, _Brush.line(wood, 7));
+    // frost in the corners
+    c.save();
+    c.clipRect(pane.deflate(6));
+    for (final (x, y) in const [(78.0, 360.0), (234.0, 360.0), (246.0, 360.0), (402.0, 360.0)]) {
+      b.glow(Offset(x, y), 30, Colors.white, .5);
+    }
+    c.restore();
+    // curtains
+    for (final side in [-1.0, 1.0]) {
+      final x = 240 + side * 226;
+      c.drawPath(
+        Path()
+          ..moveTo(x + side * 40, 172)
+          ..lineTo(x - side * 74, 172)
+          ..quadraticBezierTo(x - side * 62, 262, x - side * 14, 306)
+          ..quadraticBezierTo(x - side * 30, 340, x - side * 26, 388)
+          ..lineTo(x + side * 40, 388)
+          ..close(),
+        _Brush.fill(const Color(0xFFA62F3B)),
+      );
+      for (final d in [44.0, 20.0, -2.0]) {
+        c.drawPath(
+          Path()
+            ..moveTo(x - side * d, 176)
+            ..quadraticBezierTo(x - side * d * .7, 262, x - side * 2, 306),
+          _Brush.line(const Color(0xFF7F1F2B), 2.4),
+        );
+      }
+      c.drawLine(Offset(x - side * 15, 306), Offset(x + side * 30, 306), _Brush.line(const Color(0xFFE9B44C), 6));
+    }
+    c.drawLine(Offset(area.left, 172), Offset(area.right, 172), _Brush.line(const Color(0xFFE9B44C), 6));
+    c.drawRect(const Rect.fromLTRB(40, 364, 440, 380), _Brush.fill(wood));
+    c.drawRect(const Rect.fromLTRB(40, 376, 440, 381), _Brush.fill(const Color(0xFFC9BBAA)));
+
+    final n = lamps.length;
+    for (final (i, x) in _row(n, 240, min(92, 300 / max(n, 1))).indexed) {
+      final lamp = lamps[i], y = i.isOdd ? 236.0 : 252.0, r = n > 3 ? 24.0 : 29.0;
+      c.drawLine(Offset(x, 184), Offset(x, y - r), _Brush.line(const Color(0xFF2B2140), 1.6));
+      if (lamp != null) b.glow(Offset(x, y), r * 2.2, lamp, .85);
+      final light = lamp == null ? const Color(0xFF8E86A6) : Color.lerp(lamp, Colors.white, .55)!;
+      final shade = lamp == null ? const Color(0xFF6A6285) : Color.lerp(lamp, const Color(0xFFFF7A2B), .2)!;
+      for (var j = 0; j < 8; j++) {
+        final a = j * pi / 4 - pi / 2, tip = Offset(x + r * cos(a), y + r * sin(a));
+        for (final side in [-1, 1]) {
+          final d = a + side * pi / 8;
+          c.drawPath(
+            Path()
+              ..moveTo(x, y)
+              ..lineTo(tip.dx, tip.dy)
+              ..lineTo(x + r * .46 * cos(d), y + r * .46 * sin(d))
+              ..close(),
+            _Brush.fill(side < 0 ? light : shade),
+          );
+        }
+      }
+    }
+    _cat(b, 364, 366);
+    // a mug, still warm
+    b.glow(const Offset(122, 326), 15, Colors.white, .3);
+    b.glow(const Offset(127, 308), 18, Colors.white, .2);
+    c.drawArc(const Rect.fromLTRB(132, 342, 150, 360), -pi / 2, pi, false, _Brush.line(const Color(0xFFD9434A), 4.5));
+    c.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTRB(106, 336, 140, 365), const Radius.circular(5)),
+      _Brush.fill(const Color(0xFFD9434A)),
+    );
+    c.drawRect(const Rect.fromLTRB(106, 347, 140, 352), _Brush.fill(wood));
+  }
+
+  void _cat(_Brush b, double x, double y) {
+    final c = b.c, fur = _Brush.fill(const Color(0xFF241A2E));
+    c.drawPath(
+      Path()
+        ..moveTo(x + 22, y - 5)
+        ..cubicTo(x + 62, y - 2, x + 64, y - 34, x + 46, y - 38),
+      _Brush.line(const Color(0xFF241A2E), 9),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(x - 24, y)
+        ..cubicTo(x - 34, y - 34, x - 18, y - 52, x - 12, y - 62)
+        ..lineTo(x + 12, y - 62)
+        ..cubicTo(x + 20, y - 50, x + 36, y - 30, x + 28, y)
+        ..close(),
+      fur,
+    );
+    c.drawOval(Rect.fromCenter(center: Offset(x, y - 74), width: 42, height: 36), fur);
+    c.drawPath(
+      Path()
+        ..moveTo(x - 20, y - 78)
+        ..lineTo(x - 18, y - 104)
+        ..lineTo(x - 3, y - 89)
+        ..lineTo(x + 3, y - 89)
+        ..lineTo(x + 18, y - 104)
+        ..lineTo(x + 20, y - 78)
+        ..close(),
+      fur,
+    );
+    c.drawLine(Offset(x - 13, y - 57), Offset(x + 13, y - 57), _Brush.line(const Color(0xFFE5484D), 5));
+    c.drawCircle(Offset(x, y - 52), 4, _Brush.fill(const Color(0xFFFFD15C)));
+  }
+}
+
+/// A Christmas market with a big wheel; every lamp is a stall.
+class _Market extends _Picture {
+  static const _hub = Offset(376, 196);
+  static const _r = 84.0;
+
+  @override
+  final bulbs = [for (var i = 0; i < 24; i++) (_hub.dx + _r * cos(i * pi / 12), _hub.dy + _r * sin(i * pi / 12), 3.4)];
+
+  @override
+  void paint(_Brush b, List<Color?> lamps) {
+    final c = b.c;
+    b.sky();
+    // the old town behind
+    final wall = Color.lerp(b.t.far, b.t.fir, .45)!;
+    for (final (x, w, h, spire) in const [
+      (-4.0, 46.0, 58.0, 0.0),
+      (42.0, 34.0, 80.0, 34.0),
+      (76.0, 52.0, 50.0, 0.0),
+      (128.0, 40.0, 70.0, 0.0),
+      (168.0, 28.0, 92.0, 46.0),
+      (196.0, 54.0, 56.0, 0.0),
+      (250.0, 44.0, 66.0, 0.0),
+      (436.0, 52.0, 62.0, 0.0),
+    ]) {
+      final top = 330 - h, up = spire > 0 ? spire : 18.0;
+      c.drawRect(Rect.fromLTRB(x, top, x + w, 350), _Brush.fill(wall));
+      c.drawPath(
+        Path()
+          ..moveTo(x - 3, top)
+          ..lineTo(x + w / 2, top - up)
+          ..lineTo(x + w + 3, top)
+          ..close(),
+        _Brush.fill(spire > 0 ? Color.lerp(wall, Colors.black, .3)! : b.t.cap),
+      );
+      c.drawRect(Rect.fromLTWH(x + w / 2 - 3, top + 14, 6, 9), _Brush.fill(const Color(0xFFFFD98F)));
+    }
+    // the wheel
+    const steel = Color(0xFFE9DFF0);
+    for (final dx in [-46.0, 46.0]) {
+      c.drawLine(_hub, Offset(_hub.dx + dx, 350), _Brush.line(const Color(0xFFB8323A), 6));
+    }
+    for (var i = 0; i < 12; i++) {
+      final a = i * pi / 6;
+      c.drawLine(_hub, _hub.translate(_r * cos(a), _r * sin(a)), _Brush.line(steel.withValues(alpha: .55), 1.6));
+    }
+    c.drawCircle(_hub, _r, _Brush.line(steel, 4));
+    c.drawCircle(_hub, _r * .62, _Brush.line(steel.withValues(alpha: .6), 1.8));
+    const cabins = [Color(0xFFD9434A), Color(0xFFE9B44C), Color(0xFF3F8F63), Color(0xFF3F7DB8)];
+    for (var i = 0; i < 12; i++) {
+      final at = _hub.translate(_r * cos(i * pi / 6 + .13), _r * sin(i * pi / 6 + .13) + 8);
+      c.drawPath(
+        Path()
+          ..moveTo(at.dx - 8, at.dy)
+          ..arcTo(Rect.fromCenter(center: at, width: 16, height: 18), 0, pi, false)
+          ..close(),
+        _Brush.fill(cabins[i % cabins.length]),
+      );
+    }
+    b.star(_hub.dx, _hub.dy, 13);
+    b.snow(346, 5);
+
+    final n = lamps.length, step = min(150.0, 456 / max(n, 1)), w = step - 14;
+    for (final (i, x) in _row(n, 240, step).indexed) {
+      final lamp = lamps[i], foot = i.isOdd ? 384.0 : 378.0, l = x - w / 2, r = x + w / 2, top = foot - 88;
+      if (lamp != null) b.glow(Offset(x, foot - 46), w * .85, lamp, .75);
+      c.drawRect(
+        Rect.fromLTRB(l + 6, top + 20, r - 6, foot),
+        _Brush.fill(lamp == null ? const Color(0xFF231C33) : Color.lerp(lamp, Colors.white, .3)!),
+      );
+      // what is for sale
+      for (var j = 0; j < 4; j++) {
+        final at = Offset(l + 6 + (w - 12) * (j + .5) / 4, foot - 36);
+        final color = lamp == null ? Color.lerp(cabins[(i + j) % 4], Colors.black, .5)! : cabins[(i + j) % 4];
+        j.isEven
+            ? c.drawCircle(at, 7, _Brush.fill(color))
+            : c.drawRect(Rect.fromCenter(center: at, width: 11, height: 14), _Brush.fill(color));
+      }
+      c.drawRect(Rect.fromLTRB(l, foot - 30, r, foot), _Brush.fill(const Color(0xFF7A4B2B)));
+      for (var y = foot - 20; y < foot; y += 10) {
+        c.drawLine(Offset(l, y), Offset(r, y), _Brush.line(const Color(0xFF5E3820), 1.6));
+      }
+      c.drawRect(Rect.fromLTRB(l - 2, foot - 33, r + 2, foot - 28), _Brush.fill(const Color(0xFFA56C40)));
+      // the awning
+      const stripes = 8;
+      final each = (w + 10) / stripes;
+      for (var j = 0; j < stripes; j++) {
+        final x0 = l - 5 + each * j, color = j.isEven ? cabins[i % cabins.length] : const Color(0xFFFFF6EA);
+        c.drawPath(
+          Path()
+            ..moveTo(x0 + (x - x0) * .16, top)
+            ..lineTo(x0 + each + (x - x0 - each) * .16, top)
+            ..lineTo(x0 + each, top + 24)
+            ..arcTo(Rect.fromLTWH(x0, top + 24 - each / 2, each, each), 0, pi, false)
+            ..close(),
+          _Brush.fill(lamp == null ? Color.lerp(color, b.t.fir, .35)! : color),
+        );
+      }
+      final ridge = w * .42 + 5;
+      c.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(x - ridge, top - 7, x + ridge, top + 4), const Radius.circular(6)),
+        _Brush.fill(b.t.cap),
+      );
+    }
+    b.flakes(60);
   }
 }

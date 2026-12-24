@@ -381,7 +381,7 @@ class _DashboardState extends State<Dashboard> {
             Positioned.fill(
               child: IdleGate(
                 after: _idle?.after,
-                idle: (_) => IdleScreen(config: _idle!, env: _env, feed: _idleFeed),
+                idle: (_, wake) => IdleScreen(config: _idle!, env: _env, feed: _idleFeed, onWake: wake),
                 child: _dashboard(t, error),
               ),
             ),

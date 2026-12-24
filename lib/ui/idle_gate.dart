@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 
 /// Lays [idle] over [child] once nobody has touched the panel for [after].
 ///
-/// The first touch takes it away and does nothing else: whatever lies under
-/// the finger does not hear of it, nor of any finger that joins it before it
-/// lifts. The child stays built and painted below, so it is there at once.
+/// [idle] gets a callback for the touch that takes it away. That touch does
+/// nothing else: whatever lies under the finger does not hear of it, nor of any
+/// finger that joins it before it lifts. Touches [idle] keeps for itself, its
+/// light buttons, leave it where it is. The child stays built and painted below, so it is there at once.
 ///
 /// It only draws. When the display dims or sleeps is up to Android.
 class IdleGate extends StatefulWidget {
@@ -15,7 +16,7 @@ class IdleGate extends StatefulWidget {
 
   /// Null is never.
   final Duration? after;
-  final WidgetBuilder idle;
+  final Widget Function(BuildContext context, ValueChanged<PointerDownEvent> wake) idle;
   final Widget child;
 
   @override
@@ -48,7 +49,7 @@ class _IdleGateState extends State<IdleGate> {
   void _arm() {
     _timer?.cancel();
     final after = widget.after;
-    if (after != null && !_idle && _down.isEmpty) _timer = Timer(after, _sleep);
+    if (after != null && _down.isEmpty) _timer = Timer(after, _sleep);
   }
 
   void _onPointer(PointerEvent e) {
@@ -64,7 +65,8 @@ class _IdleGateState extends State<IdleGate> {
   }
 
   void _sleep() {
-    // a long-press page left open would hide the idle screen
+    // a long-press page left open would hide the idle screen, also one opened
+    // from the idle screen itself
     Navigator.of(context).popUntil((r) => r.isFirst);
     setState(() => _idle = true);
   }
@@ -79,12 +81,7 @@ class _IdleGateState extends State<IdleGate> {
     fit: StackFit.expand,
     children: [
       AbsorbPointer(absorbing: _idle || _waking != null, child: widget.child),
-      if (_idle)
-        Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: _wake,
-          child: RepaintBoundary(child: widget.idle(context)),
-        ),
+      if (_idle) RepaintBoundary(child: widget.idle(context, _wake)),
     ],
   );
 }

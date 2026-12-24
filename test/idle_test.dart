@@ -9,7 +9,9 @@ import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/idle_feed.dart';
 import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/l10n/strings.dart';
+import 'package:nspanel_app/ui/christmas.dart';
 import 'package:nspanel_app/ui/idle_gate.dart';
+import 'package:nspanel_app/ui/idle_light.dart';
 import 'package:nspanel_app/ui/idle_screen.dart';
 import 'package:nspanel_app/ui/sky.dart';
 
@@ -30,14 +32,16 @@ Future<(FakeHa, HaStates, HaConnection)> connect({String time = '2031-12-23T17:0
           'sensor.out': st('sensor.out', '-0.4', {}),
           'sensor.in': st('sensor.in', '23.5699', {}),
           'sensor.hum': st('sensor.hum', '44.48', {}),
+          'light.a': st('light.a', 'on', {
+            'supported_color_modes': ['brightness'],
+          }),
+          'light.b': st('light.b', 'off', {
+            'supported_color_modes': ['brightness'],
+          }),
           'sun.sun': st('sun.sun', 'below_horizon', {'elevation': -12.0}),
         })
         ..renderTemplate = ((_) => time)
-        ..forecast = [
-          day('2031-12-22', 9, 8),
-          day('2031-12-23', 5.2, 4.1),
-          day('2031-12-24', -0.3, -3.5),
-        ];
+        ..forecast = [day('2031-12-22', 9, 8), day('2031-12-23', 5.2, 4.1), day('2031-12-24', -0.3, -3.5)];
   final states = HaStates();
   final conn = HaConnection(transportFactory: () async => fake, token: 'good', states: states);
   final ready = Completer<void>();
@@ -58,7 +62,8 @@ const config = IdleConfig(
 
 void main() {
   group('settings', () {
-    Settings? set(Map<String, dynamic> j, [Settings? s]) => Settings.fromSetup({'url': 'http://ha', 'token': 't', ...j}, s);
+    Settings? set(Map<String, dynamic> j, [Settings? s]) =>
+        Settings.fromSetup({'url': 'http://ha', 'token': 't', ...j}, s);
 
     test('off until setup.json has it', () => expect(set({})!.idleScreen, isNull));
     test('kept by a setup.json without it, and turned off by false', () {
@@ -75,15 +80,24 @@ void main() {
   });
 
   group('the gate', () {
-    var taps = 0;
+    var taps = 0, own = 0;
     Future<void> pump(WidgetTester tester, {Duration? after = const Duration(seconds: 60)}) {
-      taps = 0;
+      taps = own = 0;
       return tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: IdleGate(
               after: after,
-              idle: (_) => const Text('idle'),
+              idle: (_, wake) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  Listener(behavior: HitTestBehavior.opaque, onPointerDown: wake, child: const Text('idle')),
+                  Positioned(
+                    bottom: 0,
+                    child: ElevatedButton(onPressed: () => own++, child: const Text('lamp')),
+                  ),
+                ],
+              ),
               child: Builder(
                 builder: (context) => Column(
                   children: [
@@ -93,9 +107,9 @@ void main() {
                       child: ElevatedButton(onPressed: () => taps++, child: const Text('light')),
                     ),
                     TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('page'))),
-                      ),
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('page')))),
                       child: const Text('open'),
                     ),
                   ],
@@ -121,6 +135,19 @@ void main() {
       expect(taps, 1);
       await tester.pump(const Duration(seconds: 61));
       expect(find.text('idle'), findsOneWidget);
+    });
+
+    testWidgets('a button of the idle screen works and keeps it', (tester) async {
+      await pump(tester);
+      await tester.pump(const Duration(seconds: 61));
+      await tester.tap(find.text('lamp'));
+      await tester.pump();
+      expect((own, taps), (1, 0));
+      expect(find.text('idle'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 61));
+      await tester.tapAt(tester.getCenter(find.text('light')));
+      await tester.pump();
+      expect(find.text('idle'), findsNothing);
     });
 
     testWidgets('a second finger of the waking touch presses nothing either', (tester) async {
@@ -204,11 +231,15 @@ void main() {
       addTearDown(tester.view.reset);
       final (_, states, conn) = await connect();
       final feed = IdleFeed(conn, 'weather.home');
-      final env = PanelEnv(states: states, conn: conn, settings: Settings(url: 'http://ha', token: 't'));
+      final env = PanelEnv(
+        states: states,
+        conn: conn,
+        settings: Settings(url: 'http://ha', token: 't'),
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: IdleScreen(config: config, env: env, feed: feed),
+            body: IdleScreen(config: config, env: env, feed: feed, onWake: (_) {}),
           ),
         ),
       );
@@ -227,6 +258,120 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
     });
   }
+
+  group('with lights', () {
+    IdleConfig lit([Map<String, dynamic> more = const {}]) => IdleConfig.fromJson({
+      ...config.toJson(),
+      'lights': [
+        {'entity': 'light.a', 'name': 'First'},
+        {'entity': 'light.b', 'name': 'Second'},
+        {'entity': 'switch.gate'},
+      ],
+      ...more,
+    })!;
+
+    test('only lights, four at most, and all of it reads back', () {
+      final c = lit({'pictures': 'christmas', 'pictures_until': '2032-01-06', 'picture_minutes': 30});
+      expect([for (final l in c.lights) l['entity']], ['light.a', 'light.b']);
+      expect(IdleConfig.fromJson(c.toJson())!.toJson(), c.toJson());
+      expect(
+        IdleConfig.fromJson({
+          'lights': [for (var i = 0; i < 6; i++) 'light.$i'],
+        })!.lights,
+        hasLength(4),
+      );
+    });
+
+    test('the pictures take turns and end after their last day', () {
+      final c = lit({'pictures': 'christmas', 'pictures_until': '2032-01-06'});
+      final at = DateTime.utc(2032, 1, 6, 22, 59);
+      expect(c.pictureAt(at.add(const Duration(minutes: 1))), c.pictureAt(at) + 1);
+      expect(c.pictureAt(at.subtract(const Duration(minutes: 59))), c.pictureAt(at));
+      expect(c.christmasAt(DateTime.utc(2032, 1, 6, 23, 59)), isTrue);
+      expect(c.christmasAt(DateTime.utc(2032, 1, 7)), isFalse);
+      expect(lit().christmasAt(at), isFalse);
+      expect(lit({'pictures': 'christmas'}).christmasAt(at), isTrue);
+    });
+
+    for (final (size, pictures) in const [
+      (Size(480, 480), ''),
+      (Size(480, 480), 'christmas'),
+      (Size(500, 889), ''),
+      (Size(500, 889), 'christmas'),
+    ]) {
+      testWidgets('$size "$pictures": a tap switches that light only, the rest wakes', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final (fake, states, conn) = await connect();
+        final feed = IdleFeed(conn, 'weather.home');
+        final env = PanelEnv(
+          states: states,
+          conn: conn,
+          settings: Settings(url: 'http://ha', token: 't'),
+        );
+        var wakes = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: IdleScreen(config: lit({'pictures': pictures}), env: env, feed: feed, onWake: (_) => wakes++),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.pump(const Duration(milliseconds: 10));
+        List<Map<String, dynamic>> calls() => [
+          for (final m in fake.sent)
+            if (m['type'] == 'call_service') m,
+        ];
+        await tester.tap(find.text('Second'));
+        await tester.pump();
+        expect(calls(), isEmpty, reason: 'just put up: nobody has seen the button yet');
+
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1050)));
+        final first = tester.getRect(find.byType(IdleLight).first),
+            second = tester.getRect(find.byType(IdleLight).last);
+        await tester.tapAt(Offset((first.right + second.left) / 2, first.center.dy));
+        await tester.tapAt(Offset(first.center.dx, first.bottom + 6));
+        await tester.pump();
+        expect((calls().length, wakes), (0, 0), reason: 'a near miss');
+
+        await tester.tap(find.text('Second'));
+        await tester.pump(const Duration(milliseconds: 10));
+        expect(calls(), hasLength(1));
+        expect(calls().single['service'], 'turn_on');
+        expect(calls().single.toString(), allOf(contains('light.b'), isNot(contains('light.a'))));
+        expect(wakes, 0);
+
+        await tester.tapAt(size.center(Offset.zero));
+        expect((calls().length, wakes), (1, 1));
+        await tester.pumpWidget(const SizedBox());
+        feed.dispose();
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+  });
+
+  testWidgets('every Christmas picture paints, for any number of lamps', (tester) async {
+    for (var picture = 0; picture < Christmas.count; picture++) {
+      for (final light in SkyLight.values) {
+        for (var n = 0; n <= IdleConfig.maxLights; n++) {
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Christmas(
+                picture: picture,
+                light: light,
+                lamps: [for (var i = 0; i < n; i++) i.isEven ? Colors.amber : null],
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('every sky paints', (tester) async {
     for (final light in SkyLight.values) {

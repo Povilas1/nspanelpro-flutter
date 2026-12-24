@@ -3,7 +3,7 @@
 > **This is a modified version** of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter)
 > (0.12.1, commit `2f9705c`), MIT licence, see LICENSE. It is not the author's release; do not report its problems there.
 > Taken out: voice, camera card, sounds and announcements, MQTT, self-update, screensaver and display
-> control, start on boot. Added: the Mushroom light, climate, cover and entity cards (`layout: vertical` included), a light theme, the layout-card grid, and an idle screen (below).
+> control, start on boot. Added: the Mushroom light, climate, cover, entity and vacuum cards (`layout: vertical` included), the vacuum with [a page](#the-vacuum-page) of its map and rooms, a light theme, the layout-card grid, and an idle screen (below).
 > The text below is the original's and still describes the parts that were taken out.
 
 ### The idle screen
@@ -256,6 +256,39 @@ opens one full screen, and a refused code says so and clears. It rings the built
 like. In a horizontal stack every child is an equal column and keeps its own `height`, so give
 them the same one. `grid` takes `columns`. A grid of Mushroom cards is drawn
 in squares, as in Home Assistant, but no higher than fits; elsewhere `square` is ignored.
+
+## The vacuum page
+
+`custom:mushroom-vacuum-card` shows what the vacuum is doing. A tap opens a page with its map,
+the rooms to pick, how to clean, start/pause and the way home. The layout follows the vacuum
+page pictured in [vstonkus/nspanelpro-flutter](https://github.com/vstonkus/nspanelpro-flutter);
+the code is this fork's own. The page needs more than Mushroom's options; a browser ignores these:
+
+```yaml
+type: custom:mushroom-vacuum-card
+entity: vacuum.robot
+name: Vacuum
+layout: vertical
+language: en                 # of this card and its page; default the panel's
+battery: sensor.robot_battery
+status: sensor.robot_status
+problems: [sensor.robot_vacuum_error, sensor.robot_dock_error]
+mode: select.robot_cleaning_mode      # vacuum, vac_and_mop, mop
+map: image.robot_map                  # an image or a camera
+rooms:                                # default: the map entity's own `rooms`
+  - { id: 16, name: Kitchen }
+  - { id: 17, name: Hall }
+upkeep:                               # hours left, and the button that says it is done
+  - { part: sensors, entity: sensor.robot_sensor_time_left, reset: button.robot_reset_sensor_consumable }
+```
+
+`part` is `sensors`, `strainer`, `filter`, `side_brush` or `main_brush`. When its hours run out
+the wrench on the page turns orange. Home Assistant has the reset buttons switched off until
+you enable them. Rooms are cleaned with `vacuum.send_command` and `app_segment_clean`, so
+picking rooms is for Roborock; the rest works with any vacuum that has these entities. The map
+is followed, fetched and decoded only while the page is open, no larger than it is drawn, and
+cut to the rooms when the map entity has `calibration_points` and `rooms` (the
+[Roborock Custom Map](https://github.com/Python-roborock/RoborockCustomMap) integration).
 
 ## On/off light cards
 

@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// The languages the panel speaks. English is the fallback for everything
 /// else Home Assistant might be set to.
-/// Lithuanian has the words of the idle screen; the rest is English in it.
+/// Lithuanian has the words of the idle screen and the vacuum; the rest is
+/// English in it.
 enum Lang { en, nl, de, lt }
 
 /// `nl`, `nl-BE`, `de_AT`, `en-GB` -> the language; anything we do not speak
@@ -437,6 +438,130 @@ class Strings {
       _t('Check for updates', 'Zoeken naar updates', 'Nach Updates suchen');
 
   // ---- voice ---------------------------------------------------------------
+
+  // ---- vacuum --------------------------------------------------------------
+
+  String get vacuum => _t('Vacuum', 'Stofzuiger', 'Staubsauger', 'Siurblys');
+  String get vacuumUnavailable =>
+      _t('Unavailable', 'Niet beschikbaar', 'Nicht verfügbar', 'Nepasiekiamas');
+
+  /// What it is doing: the vacuum entity's [state], or its status sensor's
+  /// [status] where that says more.
+  String vacuumState(String state, String? status, {bool full = false}) => switch ((state, status)) {
+    (_, 'emptying_the_bin') => _t('Emptying the bin', 'Stofbak legen', 'Leert Behälter', 'Ištuština dulkes'),
+    (_, 'washing_the_mop' || 'going_to_wash_the_mop') =>
+      _t('Washing the mop', 'Dweil wassen', 'Wäscht den Mopp', 'Plauna šluostes'),
+    ('cleaning', _) => _t('Cleaning', 'Bezig', 'Reinigt', 'Valo'),
+    ('paused', _) => _t('Paused', 'Gepauzeerd', 'Pausiert', 'Pristabdytas'),
+    ('returning', _) => _t('Going home', 'Naar station', 'Fährt zurück', 'Grįžta namo'),
+    ('docked', _) when full => _t('Charged', 'Opgeladen', 'Geladen', 'Įkrautas'),
+    ('docked', 'charging') => _t('Charging', 'Laadt op', 'Lädt', 'Įkrauna'),
+    ('docked', _) => _t('At home', 'In station', 'In der Station', 'Stotelėje'),
+    ('error', _) => _t('Needs help', 'Hulp nodig', 'Braucht Hilfe', 'Reikia pagalbos'),
+    ('idle', _) => _t('Waiting', 'Wacht', 'Wartet', 'Laukia'),
+    _ => vacuumUnavailable,
+  };
+
+  /// An error of the vacuum or its dock, by the code Home Assistant has.
+  String vacuumProblem(String code) {
+    if (lang == Lang.lt) {
+      final lt = _vacuumProblemsLt[code];
+      return lt ?? 'Klaida: ${code.replaceAll('_', ' ')}';
+    }
+    return '${_t('Problem', 'Probleem', 'Problem')}: ${code.replaceAll('_', ' ')}';
+  }
+
+  static const _vacuumProblemsLt = {
+    'lidar_blocked': 'Uždengtas lazeris viršuje',
+    'bumper_stuck': 'Įstrigo buferis',
+    'vertical_bumper_pressed': 'Įspaustas buferis',
+    'wheels_suspended': 'Ratai pakibę ore',
+    'wheels_jammed': 'Įstrigo ratai',
+    'cliff_sensor_error': 'Nuvalyk krašto jutiklius',
+    'wall_sensor_dirty': 'Nuvalyk sienos jutiklį',
+    'optical_flow_sensor_dirt': 'Nuvalyk apatinį jutiklį',
+    'main_brush_jammed': 'Įstrigo pagrindinis šepetys',
+    'side_brush_jammed': 'Įstrigo šoninis šepetys',
+    'side_brush_error': 'Šoninio šepečio klaida',
+    'robot_trapped': 'Siurblys įstrigo',
+    'robot_tilted': 'Siurblys pakrypęs',
+    'robot_on_carpet': 'Siurblys ant kilimo',
+    'no_dustbin': 'Neįdėta dulkių dėžutė',
+    'no_dustbin_or_filter': 'Neįdėta dulkių dėžutė ar filtras',
+    'filter_blocked': 'Užsikimšo filtras',
+    'low_battery': 'Išsikrovė baterija',
+    'battery_error': 'Baterijos klaida',
+    'charging_error': 'Nesikrauna, nuvalyk kontaktus',
+    'fan_error': 'Ventiliatoriaus klaida',
+    'return_to_dock_fail': 'Neranda kelio namo',
+    'dock_locator_error': 'Neranda stotelės',
+    'nogo_zone_detected': 'Stovi draudžiamoje zonoje',
+    'invisible_wall_detected': 'Stovi ties virtualia siena',
+    'vibrarise_jammed': 'Įstrigo šluostės',
+    'water_empty': 'Baigėsi švarus vanduo',
+    'waste_water_tank_full': 'Išpilk nešvarų vandenį',
+    'dirty_tank_latch_open': 'Neuždarytas nešvaraus vandens bakas',
+    'cleaning_tank_full_or_blocked': 'Užsikimšo šluosčių plovykla',
+    'maintenance_brush_jammed': 'Įstrigo stotelės šepetys',
+    'duct_blockage': 'Užsikimšo stotelės kanalas',
+  };
+
+  String get vacuumCleanAll => _t('Clean everything', 'Alles schoonmaken', 'Alles reinigen', 'Valyti viską');
+  String vacuumCleanChosen(int n) =>
+      _t('Clean chosen: $n', 'Gekozen: $n', 'Auswahl reinigen: $n', 'Valyti pažymėtus: $n');
+  String get vacuumPause => _t('Pause', 'Pauze', 'Pause', 'Pristabdyti');
+  String get vacuumResume => _t('Continue', 'Verder', 'Weiter', 'Tęsti');
+  String get vacuumHome => _t('Home', 'Naar huis', 'Zur Station', 'Namo');
+  String get vacuumFailed => _t('That did not work', 'Dat lukte niet', 'Das hat nicht geklappt', 'Nepavyko');
+
+  /// How to clean; short, as they sit seven in a row.
+  String vacuumMode(String mode) => switch (mode) {
+    'vacuum' => _t('Vacuum', 'Zuigen', 'Saugen', 'Siurbti'),
+    'vac_and_mop' => _t('Both', 'Beide', 'Beides', 'Abu'),
+    'mop' => _t('Mop', 'Dweilen', 'Wischen', 'Plauti'),
+    'quiet' => _t('Quiet', 'Stil', 'Leise', 'Tyliai'),
+    'balanced' => _t('Medium', 'Midden', 'Mittel', 'Vidut.'),
+    'turbo' => _t('Strong', 'Sterk', 'Stark', 'Stipriai'),
+    'max' => _t('Max', 'Max', 'Max', 'Maks.'),
+    _ => mode,
+  };
+
+  String get upkeep => _t('Upkeep', 'Onderhoud', 'Wartung', 'Priežiūra');
+  String upkeepDue(int n) => n == 0
+      ? _t('Nothing to do', 'Niets te doen', 'Nichts zu tun', 'Viskas gerai')
+      : _t('To do: $n', 'Te doen: $n', 'Zu tun: $n', 'Reikia padaryti: $n');
+  String get upkeepDone => _t('Done', 'Klaar', 'Erledigt', 'Atlikta');
+  String upkeepLeft(int hours) => _t('$hours h left', 'nog $hours u', 'noch $hours Std.', 'liko $hours val.');
+
+  /// A part to look after: its name, what to do when its time is up, and how.
+  ({String name, String todo, String how}) upkeepPart(String part) => switch (part) {
+    'sensors' => (
+      name: _t('Sensors', 'Sensoren', 'Sensoren', 'Jutikliai'),
+      todo: _t('Clean the sensors', 'Maak de sensoren schoon', 'Sensoren reinigen', 'Nuvalyk jutiklius'),
+      how: _t('Wipe them with a dry cloth.', 'Met een droge doek.', 'Mit einem trockenen Tuch.', 'Sausa šluoste.'),
+    ),
+    'strainer' => (
+      name: _t('Dock strainer', 'Filter van het station', 'Sieb der Station', 'Stotelės sietelis'),
+      todo: _t('Clean the dock strainer', 'Maak het stationfilter schoon', 'Sieb der Station reinigen', 'Išplauk stotelės sietelį'),
+      how: _t('Rinse it under the tap.', 'Onder de kraan.', 'Unter dem Wasserhahn.', 'Po tekančiu vandeniu.'),
+    ),
+    'filter' => (
+      name: _t('Air filter', 'Luchtfilter', 'Luftfilter', 'Oro filtras'),
+      todo: _t('Replace the air filter', 'Vervang het luchtfilter', 'Luftfilter ersetzen', 'Pakeisk oro filtrą'),
+      how: '',
+    ),
+    'side_brush' => (
+      name: _t('Side brush', 'Zijborstel', 'Seitenbürste', 'Šoninis šepetys'),
+      todo: _t('Replace the side brush', 'Vervang de zijborstel', 'Seitenbürste ersetzen', 'Pakeisk šoninį šepetį'),
+      how: '',
+    ),
+    'main_brush' => (
+      name: _t('Main brush', 'Hoofdborstel', 'Hauptbürste', 'Pagrindinis šepetys'),
+      todo: _t('Replace the main brush', 'Vervang de hoofdborstel', 'Hauptbürste ersetzen', 'Pakeisk pagrindinį šepetį'),
+      how: '',
+    ),
+    _ => (name: part, todo: part, how: ''),
+  };
 
   String get voiceListening => _t('Listening', 'Luisteren', 'Zuhören');
   String get voiceListeningHint =>

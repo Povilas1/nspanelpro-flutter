@@ -19,6 +19,7 @@ import 'sensor_card.dart';
 import 'sensors_card.dart';
 import 'visible.dart';
 import 'status_card.dart';
+import 'vacuum_card.dart';
 import 'weather_card.dart';
 import 'weather_pro_card.dart';
 import '../util/weather.dart';
@@ -50,6 +51,8 @@ Widget buildCard(CardConfig c, PanelEnv env) {
       return MushroomClimate(config: c, env: env);
     case 'mushroom-cover-card':
       return MushroomCover(config: c, env: env);
+    case 'mushroom-vacuum-card':
+      return MushroomVacuum(config: c, env: env);
     case 'layout-card':
       return GridLayoutCard(config: c, env: env);
     case 'nspanel-cover-card':

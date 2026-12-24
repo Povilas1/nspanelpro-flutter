@@ -81,9 +81,9 @@ class _MushroomLightState extends State<MushroomLight>
     return {
       ...c,
       'presets': [
-        at(tr.lightWarm, 2700),
+        at(tr.lightWarm, 3000),
         at(tr.lightNeutral, 4000),
-        at(tr.lightCool, 6500),
+        at(tr.lightCool, 5000),
       ],
     };
   }

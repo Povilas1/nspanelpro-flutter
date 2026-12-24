@@ -276,7 +276,8 @@ tap_action: { action: toggle }
 
 A light with `color_temp` among its `supported_color_modes` has a warm-to-cool bar on its page, after
 the light page pictured in [vstonkus/nspanelpro-flutter](https://github.com/vstonkus/nspanelpro-flutter).
-It sends one command, when the finger lifts.
+It sends one command, when the finger lifts. The warm, neutral and cool buttons below it are 3000, 4000
+and 5000 K, or the nearest the light can do.
 
 ## The vacuum page
 

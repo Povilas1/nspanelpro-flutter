@@ -381,6 +381,30 @@ void main() {
     expect(find.text('Mid'), findsOneWidget);
   });
 
+  testWidgets('warm, neutral and cool are 3000, 4000 and 5000 K', (tester) async {
+    final fake = await mount(tester, change: {
+      'light.three': st('light.three', 'on', {
+        'supported_color_modes': ['color_temp'],
+        'min_color_temp_kelvin': 2700,
+        'max_color_temp_kelvin': 6500,
+        'brightness': 255,
+      }),
+    });
+    await tester.longPress(find.text('three'));
+    await tester.pumpAndSettle();
+    for (final (name, k) in [('Warm', 3000), ('Neutral', 4000), ('Cool', 5000)]) {
+      fake.calls.clear();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['light.turn_on {"entity_id":"light.three","color_temp_kelvin":$k}']);
+      // a preset closes the page when the sheet is set to
+      if (find.byType(ControlSheet).evaluate().isEmpty) {
+        await tester.longPress(find.text('three'));
+        await tester.pumpAndSettle();
+      }
+    }
+  });
+
   testWidgets('a white light gets a temperature bar: one command when the finger lifts', (tester) async {
     final fake = await mount(tester, change: {
       'light.three': st('light.three', 'on', {

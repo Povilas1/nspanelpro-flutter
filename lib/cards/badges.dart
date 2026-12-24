@@ -81,7 +81,7 @@ class _Badge extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: Ns.surface,
+            color: Ns.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Mush.border),
           ),

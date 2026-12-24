@@ -32,7 +32,7 @@ class InfoShell extends StatelessWidget {
         height: height,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: Ns.surface,
+          color: Ns.card,
           borderRadius: BorderRadius.circular(Ns.radius),
         ),
         child: Stack(

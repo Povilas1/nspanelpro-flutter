@@ -25,6 +25,9 @@ class Sky extends StatelessWidget {
   /// Home Assistant's id: `sunny`, `partlycloudy`, `rainy`, …
   final String condition;
 
+  static void paint(Canvas canvas, Size size, {required SkyLight light, required String condition}) =>
+      _SkyPainter(light, condition).paint(canvas, size);
+
   @override
   Widget build(BuildContext context) =>
       CustomPaint(painter: _SkyPainter(light, condition), isComplex: true, size: Size.infinite);

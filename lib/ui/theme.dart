@@ -8,11 +8,21 @@ class Ns {
   /// settings are saved; everything is built anew after that.
   static bool light = false;
 
+  /// Whether the wallpaper lies behind the cards: they let some of it through,
+  /// and the quieter text is less quiet. Set together with [light].
+  static bool glass = false;
+
   static Color get ground => light ? const Color(0xFFFAFAFA) : const Color(0xFF111111);
   static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF1C1C1C);
   static Color get surface2 => light ? const Color(0xFFEBEBEB) : const Color(0xFF282828);
   static Color get text => light ? const Color(0xFF141414) : const Color(0xFFE1E1E1);
-  static Color get muted => light ? const Color(0xFF5E5E5E) : const Color(0xFF9B9B9B);
+  static Color get muted => glass
+      ? (light ? const Color(0xFF4C4C4C) : const Color(0xFFC2C2C2))
+      : (light ? const Color(0xFF5E5E5E) : const Color(0xFF9B9B9B));
+
+  /// What a card on the dashboard is filled with; [surface] is for what lies
+  /// on a page of its own.
+  static Color get card => glass ? surface.withValues(alpha: light ? .78 : .74) : surface;
 
   /// A faint layer that lifts a control off the card it is on.
   static Color over(double alpha) => (light ? Colors.black : Colors.white).withValues(alpha: alpha);

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'connection.dart';
 
 /// What the idle screen needs besides entity states: Home Assistant's clock
-/// and the daily forecast. Followed only between [start] and [stop]; what was
+/// and the daily forecast. Followed while anybody has [start]ed it; what was
 /// last known is kept, so the screen comes back complete.
 ///
 /// The time is Home Assistant's, not the panel's: a wall panel without NTP can
@@ -22,7 +22,8 @@ class IdleFeed extends ChangeNotifier {
   Duration _zone = Duration.zero;
   List<Map> _forecast = const [];
   final _unsubs = <Future<void> Function()>[];
-  bool _running = false;
+  int _users = 0;
+  bool get _running => _users > 0;
   int _generation = -1;
 
   /// The time on the wall, as the fields of a UTC [DateTime]; null until Home
@@ -46,15 +47,13 @@ class IdleFeed extends ChangeNotifier {
   }
 
   void start() {
-    if (_running) return;
-    _running = true;
+    if (++_users > 1) return;
     conn.status.addListener(_sync);
     _sync();
   }
 
   void stop() {
-    if (!_running) return;
-    _running = false;
+    if (_users == 0 || --_users > 0) return;
     _generation = -1;
     conn.status.removeListener(_sync);
     for (final u in _unsubs) {
@@ -65,6 +64,7 @@ class IdleFeed extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_running) _users = 1;
     stop();
     super.dispose();
   }

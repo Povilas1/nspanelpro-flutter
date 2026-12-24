@@ -165,7 +165,7 @@ class _MarkdownCardState extends State<MarkdownCard> {
       height: c.numOr('height', 200),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: transparent ? Colors.transparent : Ns.surface,
+        color: transparent ? Colors.transparent : Ns.card,
         borderRadius: BorderRadius.circular(Ns.radius),
       ),
       padding: transparent

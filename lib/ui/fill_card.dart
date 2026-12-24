@@ -151,7 +151,7 @@ class _FillCardState extends State<FillCard> {
           height: widget.height,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Ns.surface,
+            color: Ns.card,
             borderRadius: BorderRadius.circular(Ns.radius),
           ),
           child: Stack(

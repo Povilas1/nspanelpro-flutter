@@ -4,21 +4,20 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../cards/env.dart';
-import '../cards/light_controls.dart';
 import '../config/idle.dart';
 import '../ha/idle_feed.dart';
 import '../ha/states.dart';
 import '../l10n/strings.dart';
 import '../util/fmt.dart';
 import '../util/icons.dart';
-import 'christmas.dart';
+import 'backdrop.dart';
 import 'idle_light.dart';
-import 'sky.dart';
 import 'theme.dart';
 
-/// The time, the weather outside, the room, and the days ahead, over a [Sky],
-/// or the time and temperatures over a [Christmas] picture. It redraws when the
-/// minute or one of its values changes. White on a dark sky in both themes.
+/// The time, the weather outside, the room, and the days ahead, over the sky,
+/// or the time and temperatures over a Christmas picture; see [Scene]. It
+/// redraws when the minute or one of its values changes. White on a dark sky in
+/// both themes.
 ///
 /// With [IdleConfig.lights] there is a row of light buttons along the bottom.
 /// A touch between or on them stays here; one anywhere else is [onWake].
@@ -34,10 +33,6 @@ class IdleScreen extends StatefulWidget {
 }
 
 class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
-  static const _sun = 'sun.sun';
-
-  /// This panel's own order of the pictures, a new one each time it starts.
-  static final _seed = Random().nextInt(1 << 30);
   IdleConfig get c => widget.config;
   Timer? _minute;
 
@@ -54,15 +49,7 @@ class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
 
   late final Listenable _values = Listenable.merge([
     widget.feed,
-    for (final id in [
-      c.weather,
-      c.outdoor,
-      c.indoor,
-      c.humidity,
-      _sun,
-      if (c.pictures.isNotEmpty)
-        for (final l in c.lights) l['entity'].toString(),
-    ])
+    for (final id in {...Scene.entities(c), c.outdoor, c.indoor, c.humidity})
       if (id.isNotEmpty) widget.env.states.listen(id),
   ]);
 
@@ -112,10 +99,8 @@ class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
       if (_sensor(c.indoor) case final v?) '${t.number(fmt(v, 1))}°',
       if (_sensor(c.humidity) case final v?) '${fmt(v, 0)} %',
     ].join('  ');
-    final sun = widget.env.states.get(_sun)?.numAttr('elevation');
-
-    final light = skyLight(sun, now?.hour ?? 12);
-    final christmas = c.christmasAt(now);
+    final scene = Scene.of(c, widget.env, now);
+    final christmas = scene.picture != null;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -133,15 +118,7 @@ class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  RepaintBoundary(
-                    child: christmas
-                        ? Christmas(
-                            picture: c.pictureAt(now, seed: _seed, count: Christmas.count),
-                            light: light,
-                            lamps: _lamps(),
-                          )
-                        : Sky(light: light, condition: condition),
-                  ),
+                  RepaintBoundary(child: scene.widget),
                   Padding(
                     padding: EdgeInsets.fromLTRB(26 * k, (tall ? 48 : 22) * k, 26 * k, lights ? row + 36 * k : 22 * k),
                     child: Column(
@@ -218,16 +195,6 @@ class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
       },
     );
   }
-
-  /// The colour each light shines in, null for one that is off. Without
-  /// lights the picture has one lamp, and that is on.
-  List<Color?> _lamps() => c.lights.isEmpty
-      ? const [Ns.amber]
-      : [
-          for (final l in c.lights)
-            if (LightControls(l, widget.env) case final light)
-              light.current?.isOn ?? false ? light.accent(light.current) : null,
-        ];
 
   List<Widget> _clock(Strings t, DateTime now, double k, double size) => [
     Text(

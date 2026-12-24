@@ -17,6 +17,7 @@ class IdleConfig {
     this.pictures = '',
     this.picturesUntil,
     this.pictureMinutes = 60,
+    this.behindCards = false,
   });
 
   final Duration after;
@@ -45,6 +46,9 @@ class IdleConfig {
 
   /// How long each of the [pictures] stays.
   final int pictureMinutes;
+
+  /// Whether the same picture, out of focus, also lies behind the cards.
+  final bool behindCards;
 
   /// Whether it is time for the Christmas pictures. [now] is the fields of
   /// the local time in a UTC [DateTime], as the idle feed tells it.
@@ -89,6 +93,7 @@ class IdleConfig {
       pictures: id('pictures'),
       picturesUntil: until == null ? null : DateTime.utc(until.year, until.month, until.day),
       pictureMinutes: minutes is num ? minutes.toInt().clamp(1, 1440) : 60,
+      behindCards: j['behind_cards'] == true,
     );
   }
 
@@ -103,5 +108,6 @@ class IdleConfig {
     'pictures': pictures,
     'pictures_until': ?picturesUntil?.toIso8601String().substring(0, 10),
     'picture_minutes': pictureMinutes,
+    'behind_cards': behindCards,
   };
 }

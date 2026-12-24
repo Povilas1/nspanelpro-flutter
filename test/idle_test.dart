@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,11 +11,13 @@ import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/idle_feed.dart';
 import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/l10n/strings.dart';
+import 'package:nspanel_app/ui/backdrop.dart';
 import 'package:nspanel_app/ui/christmas.dart';
 import 'package:nspanel_app/ui/idle_gate.dart';
 import 'package:nspanel_app/ui/idle_light.dart';
 import 'package:nspanel_app/ui/idle_screen.dart';
 import 'package:nspanel_app/ui/sky.dart';
+import 'package:nspanel_app/ui/theme.dart';
 
 import 'connection_test.dart' show FakeHa, st;
 
@@ -411,5 +415,108 @@ void main() {
 
   test('Lithuanian falls back to English', () {
     expect((Strings.lt.condition('sunny'), Strings.lt.off), ('Saulėta', 'Off'));
+  });
+
+  group('behind the cards', () {
+    final c = IdleConfig.fromJson({
+      'weather': 'weather.home',
+      'pictures': 'christmas',
+      'behind_cards': true,
+      'lights': [
+        {'entity': 'light.a'},
+        {'entity': 'light.b'},
+      ],
+    })!;
+
+    test('it is a setting, off by default', () {
+      expect(config.behindCards, isFalse);
+      expect(IdleConfig.fromJson(c.toJson())!.behindCards, isTrue);
+    });
+
+    testWidgets('one small image, a new one only for something new to see', (tester) async {
+      final (fake, states, conn) = (await tester.runAsync(connect))!;
+      final env = PanelEnv(
+        states: states,
+        conn: conn,
+        settings: Settings(url: 'http://ha', token: 't'),
+      );
+      final feed = IdleFeed(conn, 'weather.home');
+      await tester.pumpWidget(
+        Center(
+          child: SizedBox.square(
+            dimension: 480,
+            child: Backdrop(config: c, env: env, feed: feed),
+          ),
+        ),
+      );
+      Future<ui.Image?> shown() async {
+        await tester.pump(const Duration(seconds: 1));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1000)));
+        await tester.pump();
+        return tester
+            .widget<RawImage>(find.descendant(of: find.byType(Backdrop), matching: find.byType(RawImage)))
+            .image;
+      }
+
+      await shown();
+      final first = await shown();
+      expect((first!.width, first.height), (120, 120));
+
+      // the idle screen comes and goes; the time is still followed after it
+      feed
+        ..start()
+        ..stop();
+      expect(fake.renderTemplateIds, isNotEmpty);
+
+      fake.states['sun.sun'] = st('sun.sun', 'below_horizon', {'elevation': -14.0});
+      fake.push('sun.sun');
+      expect(await shown(), same(first));
+      fake.states['light.b'] = st('light.b', 'on', {
+        'supported_color_modes': ['brightness'],
+      });
+      fake.push('light.b');
+      expect(await shown(), isNot(same(first)));
+
+      await tester.pumpWidget(const SizedBox());
+      feed.dispose();
+    });
+
+    testWidgets('names and states stay readable on a card, whatever lies behind it', (tester) async {
+      addTearDown(() => Ns.light = Ns.glass = false);
+      const amber = Color(0xFFFFB74A);
+      Ns.glass = true;
+      await tester.runAsync(() async {
+        for (final theme in [false, true]) {
+          Ns.light = theme;
+          final card = Ns.card, text = Ns.text.computeLuminance(), muted = Ns.muted.computeLuminance();
+          for (final light in SkyLight.values) {
+            for (final scene in [
+              for (var i = 0; i < Christmas.count; i++)
+                Scene(light: light, picture: i, lamps: const [amber, amber, amber]),
+              for (final w in ['sunny', 'partlycloudy', 'cloudy', 'fog', 'snowy', 'pouring'])
+                Scene(light: light, condition: w),
+            ]) {
+              final recorder = ui.PictureRecorder();
+              paintBackdrop(Canvas(recorder), const Size(120, 120), scene);
+              final image = await recorder.endRecording().toImage(120, 120);
+              final d = (await image.toByteData())!;
+              var worst = 21.0;
+              for (var p = 0; p < d.lengthInBytes; p += 4) {
+                final behind = Color.fromARGB(255, d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2));
+                final l = Color.alphaBlend(card, behind).computeLuminance();
+                for (final ink in [text, muted]) {
+                  worst = min(worst, (max(l, ink) + .05) / (min(l, ink) + .05));
+                }
+              }
+              expect(
+                worst,
+                greaterThan(4.5),
+                reason: '${Ns.light ? 'light' : 'dark'} $light ${scene.picture} ${scene.condition}',
+              );
+            }
+          }
+        }
+      });
+    });
   });
 }

@@ -149,7 +149,7 @@ class UnsupportedCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         decoration: BoxDecoration(
-          color: Ns.surface,
+          color: Ns.card,
           borderRadius: BorderRadius.circular(Ns.radius),
           border: Border.all(color: Ns.danger.withValues(alpha: .5)),
         ),

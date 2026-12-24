@@ -84,7 +84,7 @@ class MushroomCard extends StatelessWidget {
     opacity: broken ? .5 : 1,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: Ns.surface,
+        color: Ns.card,
         borderRadius: BorderRadius.circular(Mush.radius),
         border: Border.all(color: Mush.border),
       ),

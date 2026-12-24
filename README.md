@@ -31,6 +31,10 @@ idle screen appears or the display wakes a tap switches nothing.
 something is lit by those lights: the windows of a house, lanterns, candles. They take turns every
 `"picture_minutes"` (60), in a random order of each panel's own, and after `"pictures_until": "2027-01-06"` the sky is back by itself.
 
+`"behind_cards": true` carries the same picture on behind the dashboard, out of focus and toned down.
+The cards then let a little of it through. It is one small still image, drawn anew when the picture,
+the daylight, the weather or, in a Christmas picture, one of its lights changes.
+
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://bunq.me/mennovanhout)
 
 Home Assistant on the Sonoff NSPanel Pro 86, natively.

@@ -24,6 +24,15 @@ class Christmas extends StatefulWidget {
   /// The colour of each lamp, null for one that is off.
   final List<Color?> lamps;
 
+  /// The picture without its blinking bulbs.
+  static void paint(
+    Canvas canvas,
+    Size size, {
+    required int picture,
+    required SkyLight light,
+    required List<Color?> lamps,
+  }) => _Still(_pictures[picture % count], light, lamps).paint(canvas, size);
+
   @override
   State<Christmas> createState() => _ChristmasState();
 }

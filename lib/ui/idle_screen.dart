@@ -35,6 +35,9 @@ class IdleScreen extends StatefulWidget {
 
 class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
   static const _sun = 'sun.sun';
+
+  /// This panel's own order of the pictures, a new one each time it starts.
+  static final _seed = Random().nextInt(1 << 30);
   IdleConfig get c => widget.config;
   Timer? _minute;
 
@@ -132,7 +135,11 @@ class _IdleScreenState extends State<IdleScreen> with WidgetsBindingObserver {
                 children: [
                   RepaintBoundary(
                     child: christmas
-                        ? Christmas(picture: c.pictureAt(now), light: light, lamps: _lamps())
+                        ? Christmas(
+                            picture: c.pictureAt(now, seed: _seed, count: Christmas.count),
+                            light: light,
+                            lamps: _lamps(),
+                          )
                         : Sky(light: light, condition: condition),
                   ),
                   Padding(

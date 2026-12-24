@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'dashboard.dart';
 
 /// The idle screen: a painted picture with the time and the weather, shown
@@ -52,8 +54,19 @@ class IdleConfig {
     return until == null || now == null || now.isBefore(until.add(const Duration(days: 1)));
   }
 
-  /// Which picture it is the turn of.
-  int pictureAt(DateTime? now) => now == null ? 0 : now.millisecondsSinceEpoch ~/ 60000 ~/ pictureMinutes;
+  /// Which of [count] pictures it is the turn of. [seed] shuffles them, and
+  /// moves the minute they change at, so that panels do not go in step. All of
+  /// them come by before one returns, and none follows itself.
+  int pictureAt(DateTime? now, {required int seed, required int count}) {
+    final minutes = now == null ? 0 : now.millisecondsSinceEpoch ~/ 60000;
+    final turn = (minutes + seed % pictureMinutes) ~/ pictureMinutes;
+    List<int> round(int n) => List.generate(count, (i) => i)..shuffle(Random(seed + n));
+    final n = turn ~/ count, order = round(n);
+    if (count > 2 && order.first == round(n - 1).last) {
+      order.insert(1, order.removeAt(0));
+    }
+    return order[turn % count];
+  }
 
   /// Null for anything that is not a map: `"idle_screen": false` turns it off.
   static IdleConfig? fromJson(dynamic j) {

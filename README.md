@@ -29,7 +29,7 @@ idle screen appears or the display wakes a tap switches nothing.
 
 `"pictures": "christmas"` shows painted Christmas pictures instead of the sky. In each of them
 something is lit by those lights: the windows of a house, lanterns, candles. They take turns every
-`"picture_minutes"` (60), and after `"pictures_until": "2027-01-06"` the sky is back by itself.
+`"picture_minutes"` (60), in a random order of each panel's own, and after `"pictures_until": "2027-01-06"` the sky is back by itself.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://bunq.me/mennovanhout)
 

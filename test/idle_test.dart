@@ -285,12 +285,34 @@ void main() {
     test('the pictures take turns and end after their last day', () {
       final c = lit({'pictures': 'christmas', 'pictures_until': '2032-01-06'});
       final at = DateTime.utc(2032, 1, 6, 22, 59);
-      expect(c.pictureAt(at.add(const Duration(minutes: 1))), c.pictureAt(at) + 1);
-      expect(c.pictureAt(at.subtract(const Duration(minutes: 59))), c.pictureAt(at));
       expect(c.christmasAt(DateTime.utc(2032, 1, 6, 23, 59)), isTrue);
       expect(c.christmasAt(DateTime.utc(2032, 1, 7)), isFalse);
       expect(lit().christmasAt(at), isFalse);
       expect(lit({'pictures': 'christmas'}).christmasAt(at), isTrue);
+    });
+
+    test('each panel has an order of its own, without repeats', () {
+      final c = lit({'pictures': 'christmas'});
+      final start = DateTime.utc(2032);
+      List<int> hours(int seed) => [
+        for (var h = 0; h < 600; h++) c.pictureAt(start.add(Duration(hours: h)), seed: seed, count: 6),
+      ];
+      for (var seed = 0; seed < 40; seed++) {
+        final seen = hours(seed);
+        for (var h = 1; h < seen.length; h++) {
+          expect(seen[h], isNot(seen[h - 1]));
+        }
+        expect(seen.toSet(), hasLength(6));
+        expect(hours(seed), seen);
+        final minutes = [
+          for (var m = 0; m < 600; m++) c.pictureAt(start.add(Duration(minutes: m)), seed: seed, count: 6),
+        ];
+        expect([
+          for (var m = 1; m < 600; m++)
+            if (minutes[m] != minutes[m - 1]) m,
+        ], hasLength(10 - (seed % 60 == 0 ? 1 : 0)));
+      }
+      expect({for (var seed = 0; seed < 40; seed++) hours(seed).take(6).join()}.length, greaterThan(30));
     });
 
     for (final (size, pictures) in const [
